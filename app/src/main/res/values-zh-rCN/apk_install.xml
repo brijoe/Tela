@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_confirm_title">安装到电视？</string>
+    <string name="apk_confirm_install">确认安装</string>
+    <string name="apk_confirm_body">此时尚未向电视发送文件。安装更新可能替换已有应用；手机成功解析 APK 不代表该电视一定兼容。</string>
+    <string name="apk_label_name">应用名称</string>
+    <string name="apk_label_package">包名</string>
+    <string name="apk_label_version">版本</string>
+    <string name="apk_label_size">APK 大小</string>
+    <string name="apk_label_target">目标电视</string>
+    <string name="apk_target_value">目标：%1$s</string>
+    <string name="apk_preparing">正在准备 APK…</string>
+    <string name="apk_connecting">正在连接目标电视…</string>
+    <string name="apk_uploading">正在上传 APK…</string>
+    <string name="apk_installing">电视正在安装…</string>
+    <string name="apk_prepare_notice">正在手机本地读取所选文件，确认前不会修改电视。</string>
+    <string name="apk_upload_timeout">上传总时限为 3 分钟。取消后会在电视可连接时清理临时上传文件。</string>
+    <string name="apk_install_notice">正在等待电视安装器结果，最多 2 分钟。此阶段没有可测百分比；停止等待可能无法终止已提交的安装。</string>
+    <string name="apk_success">电视已确认安装完成</string>
+    <string name="apk_success_body">电视返回了 Success。应用列表会单独刷新，不影响此安装结果。</string>
+    <string name="apk_failed">安装失败</string>
+    <string name="apk_cancelled">已取消安装</string>
+    <string name="apk_cancelled_body">尚未向电视提交安装，正在清理手机临时数据。</string>
+    <string name="apk_result_unknown">安装结果待确认</string>
+    <string name="apk_unknown_body">电视可能已接受安装请求，请先检查电视应用列表再决定是否重试。本程序不会自动重试，也不承诺撤销已提交的安装。</string>
+    <string name="apk_stop_waiting">停止等待</string>
+    <string name="apk_bytes">%1$s / %2$s</string>
+    <string name="apk_target_changed">当前电视已切换，请针对正确电视重新选择 APK。</string>
+    <string name="apk_open_failed">无法打开所选 APK。</string>
+    <string name="apk_too_large">APK 超过 512 MiB 限制。</string>
+    <string name="apk_invalid">所选文件不是可读取的单个 APK。</string>
+    <string name="apk_connect_notice">你已确认安装，正在校验目标电视，随后传输 APK。</string>
+</resources>

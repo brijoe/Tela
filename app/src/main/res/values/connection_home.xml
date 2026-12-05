@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_help">Connection help</string>
+    <string name="connect_home_subtitle">Keep the phone and TV on the same Wi-Fi.</string>
+    <string name="connect_search_again">Search again</string>
+    <string name="connect_use_ir">Use infrared remote</string>
+    <string name="connect_authorization_help">Approve a new debugging request only if it appears on the TV. Choose “Always allow” to reuse authorization. Some networks block device discovery; enter the TV address manually if needed.</string>
+</resources>

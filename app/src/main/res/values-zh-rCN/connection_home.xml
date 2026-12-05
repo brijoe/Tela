@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_help">连接帮助</string>
+    <string name="connect_home_subtitle">手机和电视请连接同一 Wi-Fi。</string>
+    <string name="connect_search_again">重新搜索</string>
+    <string name="connect_use_ir">使用红外遥控</string>
+    <string name="connect_authorization_help">只有电视实际弹出新的调试授权请求时才需要允许，勾选“一律允许”可复用授权。部分网络会限制设备发现，搜不到时可手动输入电视地址。</string>
+</resources>

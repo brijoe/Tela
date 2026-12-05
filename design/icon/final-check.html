@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:900px;padding:30px;background:#11151f;font-family:"Noto Sans CJK SC",sans-serif;color:#e8eefc}
+h1{font-size:17px;margin-bottom:4px}.hint{color:#7a869c;font-size:12px;margin-bottom:20px}
+.row{display:flex;gap:28px}
+.item{text-align:center}
+.mask{width:200px;height:200px;overflow:hidden}
+.mask svg{width:100%;height:100%;display:block}
+.circle{clip-path:circle(66.7px at 100px 100px)}
+.hmm-that-is-wrong{}
+.squircle{clip-path:inset(10px round 46px)}
+.square{clip-path:inset(10px round 8px)}
+.cap{font-size:10px;color:#6b778d;margin-top:8px}
+.small{width:52px;height:52px}
+</style></head><body>
+<h1>Tela 图标 · 三种桌面遮罩</h1>
+<div class="hint">圆形按 72dp 直径裁切（真机 Pixel 风格），圆角是小米默认的方圆形</div>
+<div class="row" id="row"></div>
+<script>
+const ICON=`<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="b" cx="27.8%" cy="7.4%" r="109%"><stop offset="0" stop-color="#2A4489"/><stop offset=".45" stop-color="#101A33"/><stop offset="1" stop-color="#05080E"/></radialGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93ABFF"/><stop offset=".5" stop-color="#6E7BFF"/><stop offset="1" stop-color="#6A57FF"/></linearGradient>
+<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#52E8C9"/><stop offset="1" stop-color="#12B097"/></linearGradient>
+</defs>
+<rect width="108" height="108" fill="url(#b)"/>
+<path d="M47.3,29.4 H71 A9.4,9.4 0 0 1 80.4,38.8 V50.5 A9.4,9.4 0 0 1 71,59.9 H47.3 A9.4,9.4 0 0 1 37.9,50.5 V38.8 A9.4,9.4 0 0 1 47.3,29.4 Z" fill="url(#s)"/>
+<path d="M51.5,35.3 L68.5,44.7 L51.5,54 Z" fill="#080E1A" fill-opacity=".88"/>
+<path fill-rule="evenodd" d="M42.1,55.3 a13.2,13.2 0 1 0 0,26.4 a13.2,13.2 0 1 0 0,-26.4 Z M42.1,63 a5.5,5.5 0 1 0 0,11 a5.5,5.5 0 1 0 0,-11 Z" fill="url(#p)"/>
+</svg>`;
+const row=document.getElementById('row');
+[['circle','圆形（Pixel）'],['squircle','方圆形（小米默认）'],['square','圆角方形']].forEach(([cls,label])=>{
+  row.innerHTML += `<div class="item"><div class="mask ${cls}">${ICON}</div><div class="cap">${label}</div></div>`;
+});
+</script></body></html>

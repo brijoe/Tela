@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Back</string>
+    <string name="preview_compact_fullscreen">View picture in landscape</string>
+    <string name="preview_compact_hint">Keep controls accessible in this small window.</string>
+    <string name="remote_notice">Remote connection notice</string>
+</resources>

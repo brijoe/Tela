@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_switch_tv">Switch TV</string>
+    <string name="apps_no_current_tv">No TV connected</string>
+    <string name="apps_favorite_shortcuts">Favorite applications</string>
+    <string name="apps_filter_favorites">Favorites</string>
+    <string name="apps_favorites_empty">No favorites on this TV yet. Long-press an app to add it.</string>
+    <string name="apps_add_favorite">Add to favorites for this TV</string>
+    <string name="apps_remove_favorite">Remove from favorites</string>
+    <string name="apps_target_confirmation">Target TV: %1$s</string>
+    <string name="apps_device_changed">The selected TV changed. Please choose the APK again for the current TV.</string>
+    <string name="apps_uninstall_unconfirmed">The TV did not confirm the uninstall.</string>
+    <string name="apps_apk_open_failed">Could not open the selected APK.</string>
+    <string name="apps_apk_too_large">The APK exceeds the 512 MB limit.</string>
+    <string name="apps_apk_invalid">The selected file is not a valid APK.</string>
+</resources>

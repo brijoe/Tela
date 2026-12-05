@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:900px;padding:36px;background:#0a0d14;color:#e8eefc;font-family:"Noto Sans CJK SC",sans-serif}
+h1{font-size:20px;margin-bottom:4px}.hint{color:#7a869c;font-size:12px;margin-bottom:24px}
+.row{display:flex;gap:26px}
+.card{flex:1;background:#0f1420;border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:20px}
+.t{font-size:13px;font-weight:600;margin-bottom:12px;color:#cfd9f5}
+.big{width:220px;height:220px;border-radius:46px;overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.55)}
+.sizes{display:flex;gap:16px;align-items:center;margin-top:18px}
+.sz{border-radius:22%;overflow:hidden}.small{background:#eef1f7;padding:10px;border-radius:16px}
+svg{display:block;width:100%;height:100%}
+</style></head><body>
+<h1>Tela 图标 · A 方案微调</h1>
+<div class="hint">去掉支架线，屏幕更实，方向盘与屏幕咬合；左侧实心播放键，右侧保持纯屏幕</div>
+<div class="row">
+  <div class="card"><div class="t">A1 · 纯渐变屏</div><div class="big" id="b1"></div>
+    <div class="sizes"><div class="sz" id="a96" style="width:96px;height:96px"></div><div class="sz" id="a48" style="width:48px;height:48px"></div><div class="small"><div class="sz" id="a48l" style="width:48px;height:48px"></div></div></div>
+  </div>
+  <div class="card"><div class="t">A2 · 屏内播放键</div><div class="big" id="b2"></div>
+    <div class="sizes"><div class="sz" id="b96" style="width:96px;height:96px"></div><div class="sz" id="b48" style="width:48px;height:48px"></div><div class="small"><div class="sz" id="b48l" style="width:48px;height:48px"></div></div></div>
+  </div>
+</div>
+<script>
+const A1 = `<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="bg1" cx="26%" cy="6%" r="95%"><stop offset="0" stop-color="#263D80"/><stop offset="1" stop-color="#06090F"/></radialGradient>
+<linearGradient id="sc1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FA7FF"/><stop offset="1" stop-color="#6758FF"/></linearGradient>
+<linearGradient id="pd1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE6C7"/><stop offset="1" stop-color="#12AF95"/></linearGradient>
+</defs>
+<rect width="108" height="108" fill="url(#bg1)"/>
+<rect x="33" y="22" width="55" height="40" rx="12" fill="url(#sc1)"/>
+<rect x="39" y="28" width="43" height="28" rx="7" fill="#080E1A" opacity="0.72"/>
+<circle cx="72" cy="42" r="3.4" fill="#37D6B8"/>
+<circle cx="39" cy="73" r="17" fill="url(#pd1)"/>
+<circle cx="39" cy="73" r="7" fill="#060B12"/>
+</svg>`;
+const A2 = `<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="bg2" cx="26%" cy="6%" r="95%"><stop offset="0" stop-color="#263D80"/><stop offset="1" stop-color="#06090F"/></radialGradient>
+<linearGradient id="sc2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FA7FF"/><stop offset="1" stop-color="#6758FF"/></linearGradient>
+<linearGradient id="pd2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE6C7"/><stop offset="1" stop-color="#12AF95"/></linearGradient>
+</defs>
+<rect width="108" height="108" fill="url(#bg2)"/>
+<rect x="33" y="22" width="55" height="40" rx="12" fill="url(#sc2)"/>
+<path d="M53 33 L69 42 L53 51 Z" fill="#080E1A" opacity="0.85"/>
+<circle cx="39" cy="73" r="17" fill="url(#pd2)"/>
+<circle cx="39" cy="73" r="7" fill="#060B12"/>
+</svg>`;
+function put(id,svg){document.getElementById(id).innerHTML=svg}
+put('b1',A1);put('a96',A1);put('a48',A1);put('a48l',A1);
+put('b2',A2);put('b96',A2);put('b48',A2);put('b48l',A2);
+</script></body></html>

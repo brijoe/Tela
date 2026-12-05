@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:860px;padding:36px;background:#0a0d14;color:#e8eefc;font-family:"Noto Sans CJK SC",sans-serif}
+h1{font-size:20px;margin-bottom:4px}.hint{color:#7a869c;font-size:12px;margin-bottom:24px;line-height:1.6}
+.row{display:flex;gap:26px;align-items:flex-end}
+.wrap{width:170px;height:170px;overflow:hidden;position:relative;background:#06090F}
+.wrap svg{width:100%;height:100%}
+.sq{border-radius:26%}.ci{border-radius:50%}.rd{border-radius:18%}
+.cap{font-size:10px;color:#6b778d;text-align:center;margin-top:8px}
+.smallrow{display:flex;gap:14px;margin-top:26px;align-items:center}
+.s{width:52px;height:52px;border-radius:24%;overflow:hidden}
+.s2{width:40px;height:40px;border-radius:24%;overflow:hidden}
+.light{background:#eef1f7;padding:12px;border-radius:16px}
+</style></head><body>
+<h1>Tela · 最终图标</h1>
+<div class="hint">自适应图标，正片叠底在 108×108 上；下面分别是方形、圆形、圆角三种桌面遮罩下的效果</div>
+<div class="row">
+  <div><div class="wrap sq" id="m1"></div><div class="cap">方形遮罩</div></div>
+  <div><div class="wrap ci" id="m2"></div><div class="cap">圆形遮罩（Pixel）</div></div>
+  <div><div class="wrap rd" id="m3"></div><div class="cap">圆角矩形</div></div>
+</div>
+<div class="smallrow">
+  <div class="s" id="s1"></div><div class="s" id="s2"></div><div class="s2" id="s3"></div>
+  <div class="light"><div class="s2" id="s4"></div></div>
+</div>
+<script>
+const ICON = `<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="bg" cx="27.8%" cy="7.4%" r="109%"><stop offset="0" stop-color="#2A4489"/><stop offset="0.45" stop-color="#101A33"/><stop offset="1" stop-color="#05080E"/></radialGradient>
+<linearGradient id="sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93ABFF"/><stop offset="0.5" stop-color="#6E7BFF"/><stop offset="1" stop-color="#6A57FF"/></linearGradient>
+<linearGradient id="pd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#52E8C9"/><stop offset="1" stop-color="#12B097"/></linearGradient>
+</defs>
+<rect width="108" height="108" fill="url(#bg)"/>
+<path d="M46,25 H74 A11,11 0 0 1 85,36 V50 A11,11 0 0 1 74,61 H46 A11,11 0 0 1 35,50 V36 A11,11 0 0 1 46,25 Z" fill="url(#sc)"/>
+<path d="M53,35 L68,43 L53,51 Z" fill="#080E1A" fill-opacity="0.88"/>
+<path fill-rule="evenodd" d="M40,55.5 a15.5,15.5 0 1 0 0,31 a15.5,15.5 0 1 0 0,-31 Z M40,64.5 a6.5,6.5 0 1 0 0,13 a6.5,6.5 0 1 0 0,-13 Z" fill="url(#pd)"/>
+</svg>`;
+['m1','m2','m3','s1','s2','s3','s4'].forEach(id=>document.getElementById(id).innerHTML=ICON);
+</script></body></html>

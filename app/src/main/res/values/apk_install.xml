@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apk_confirm_title">Install on TV?</string>
+    <string name="apk_confirm_install">Confirm installation</string>
+    <string name="apk_confirm_body">Nothing has been sent to the TV yet. Installing an update may replace the existing app. Package parsing does not guarantee compatibility with this TV.</string>
+    <string name="apk_label_name">Application</string>
+    <string name="apk_label_package">Package name</string>
+    <string name="apk_label_version">Version</string>
+    <string name="apk_label_size">APK size</string>
+    <string name="apk_label_target">Target TV</string>
+    <string name="apk_target_value">Target: %1$s</string>
+    <string name="apk_preparing">Preparing APK…</string>
+    <string name="apk_connecting">Connecting to target TV…</string>
+    <string name="apk_uploading">Uploading APK…</string>
+    <string name="apk_installing">TV is installing…</string>
+    <string name="apk_prepare_notice">Reading the selected file locally. The TV will not be modified before you confirm.</string>
+    <string name="apk_upload_timeout">Upload has a 3-minute total time limit. Cancelling removes the temporary upload when the TV is reachable.</string>
+    <string name="apk_install_notice">Waiting for the TV package manager, up to 2 minutes. This stage has no measurable percentage. Stopping the wait may not stop an installation already submitted.</string>
+    <string name="apk_success">TV confirmed installation</string>
+    <string name="apk_success_body">The TV returned Success. The applications list refreshes separately.</string>
+    <string name="apk_failed">Installation failed</string>
+    <string name="apk_cancelled">Installation cancelled</string>
+    <string name="apk_cancelled_body">No installation was submitted to the TV. Local temporary data is being removed.</string>
+    <string name="apk_result_unknown">Installation result unknown</string>
+    <string name="apk_unknown_body">The install request may already have been accepted by the TV. Check the TV applications list before trying again. No automatic retry or rollback is performed.</string>
+    <string name="apk_stop_waiting">Stop waiting</string>
+    <string name="apk_bytes">%1$s / %2$s</string>
+    <string name="apk_target_changed">The selected TV changed. Choose the APK again for the intended TV.</string>
+    <string name="apk_open_failed">Could not open the selected APK.</string>
+    <string name="apk_too_large">The APK exceeds the 512 MiB limit.</string>
+    <string name="apk_invalid">The selected file is not a readable single APK.</string>
+    <string name="apk_connect_notice">You confirmed installation. Checking the selected TV before transferring the APK.</string>
+</resources>
