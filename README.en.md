@@ -44,7 +44,7 @@ The app has three main sections: **Remote**, **Apps**, and **Devices**. Live pic
 | Infrared | Offline keys on phones with a compatible IR emitter. The bundled profile currently targets Xiaomi TVs only. |
 | Languages | Simplified Chinese, English, or the system app language. |
 
-Returning from the background keeps the current page and uses lightweight health checks instead of unconditionally reconnecting. Cached application icons are reused. The file browser remembers its folder and scroll position in process memory and does not poll for changes in the background.
+Returning from the background keeps the current page and uses lightweight health checks. A broken control socket for the same TV is repaired without resetting the logical session, navigating to the connection page, or clearing the application list; failed recovery is reported on the existing page. Cached application icons are reused. The file browser remembers its folder and scroll position in process memory and does not poll for changes in the background.
 
 ## Connect a TV
 

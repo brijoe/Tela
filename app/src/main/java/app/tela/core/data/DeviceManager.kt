@@ -16,6 +16,7 @@ internal class DeviceManager(
     private val browserMemory: FileBrowserMemory,
     private val onConnected: () -> Unit,
     private val onDisconnected: () -> Unit,
+    private val onControlRestored: (app.tela.core.adb.TvBinding) -> Unit = {},
 ) {
     suspend fun connect(device: TvDevice): Result<Unit> {
         val current = (session.state.value as? ConnState.Connected)?.device
@@ -40,11 +41,11 @@ internal class DeviceManager(
         return result
     }
 
-    suspend fun recover(binding: app.tela.core.adb.TvBinding) {
-        tasks.switching {
-            if (!session.matches(binding)) return@switching
-            connectUnlocked(binding.device)
-        }
+    suspend fun recover(binding: app.tela.core.adb.TvBinding): Boolean = tasks.switching {
+        if (!session.matches(binding)) return@switching false
+        session.repairControl(binding).getOrThrow()
+        if (session.matches(binding)) onControlRestored(binding)
+        true
     }
 
     suspend fun disconnect() = tasks.switching {

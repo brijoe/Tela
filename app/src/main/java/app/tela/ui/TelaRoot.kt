@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
@@ -40,6 +41,7 @@ import kotlinx.coroutines.launch
 fun TelaRoot(container: AppContainer) {
     val state by container.session.state.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val controlLink by container.connectionHealth.status.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showIr by rememberSaveable { mutableStateOf(false) }
     var add by remember { mutableStateOf(false) }
@@ -93,6 +95,12 @@ fun TelaRoot(container: AppContainer) {
                             7 -> SettingsScreen(container, onOpenIr = { showIr = true }, onManageDevices = { tab = 2 }, onBack = { tab = 2 })
                             else -> DeviceHubScreen(deviceVm, { add = true }, ready, { tab = 4 }, { tab = 5 }, { tab = 6 }, { tab = 7 }, onChooseDevice = { picker = true })
                         }
+                        }
+                        if (binding != null && controlLink.bindingKey == binding.key) {
+                            ConnectionNotice(
+                                controlLink, onRetry = container.connectionHealth::retry,
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(10.dp),
+                            )
                         }
                     }
                     if (!(tab == 0 && connected && immersive)) {

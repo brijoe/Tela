@@ -31,13 +31,16 @@ class AdbCommandException(message: String) : Exception(message)
  * 一条 TV 连接的生命周期：握手、执行命令、开子流（投屏用）、断线重连。
  * 上层只依赖这个类，不直接碰 dadb。
  */
-class TvSession(private val context: Context) {
+class TvSession internal constructor(
+    private val transport: TvTransportFactory,
+    private val elapsedRealtime: () -> Long,
+) {
+    constructor(context: Context) : this(AndroidTvTransportFactory(context), SystemClock::elapsedRealtime)
 
     private val lock = Mutex()
     private val commandLock = Mutex()
     @Volatile private var dadb: Dadb? = null
     private val generation = java.util.concurrent.atomic.AtomicLong(0)
-    private var keyPair: AdbKeyPair? = null
 
     private val _state = MutableStateFlow<ConnState>(ConnState.Idle)
     val state: StateFlow<ConnState> = _state.asStateFlow()
@@ -46,12 +49,6 @@ class TvSession(private val context: Context) {
     val device: StateFlow<TvDevice?> = _device.asStateFlow()
 
     val isConnected: Boolean get() = _state.value is ConnState.Connected
-
-    @Synchronized
-    private fun keys(): AdbKeyPair {
-        keyPair?.let { return it }
-        return AdbIdentity.load(File(context.filesDir, "adb")).also { keyPair = it }
-    }
 
     suspend fun connect(device: TvDevice): Result<Unit> {
         val current = _state.value as? ConnState.Connected
@@ -65,15 +62,15 @@ class TvSession(private val context: Context) {
                 var candidate: Dadb? = null
                 try {
                     closeQuietly()
-                    val connection = AdbSocketClient.connect(device.host, device.port, keys(), 45_000)
+                    val connection = transport.control(device, 45_000)
                     candidate = connection
                     val probe = connection.shell("echo tela-ok")
                     check(probe.exitCode == 0 && probe.output.contains("tela-ok")) { "TV authorization failed" }
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     if (generation.get() != request) throw kotlinx.coroutines.CancellationException("Connection superseded")
-                    val pingStart = SystemClock.elapsedRealtime()
+                    val pingStart = elapsedRealtime()
                     connection.shell("echo tela-ok")
-                    val latency = SystemClock.elapsedRealtime() - pingStart
+                    val latency = elapsedRealtime() - pingStart
                     val model = connection.shell("getprop ro.product.model").output.trim()
                     val identity = readIdentity(connection, device)
                     if (device.id.startsWith("tv-") && identity != device.id) {
@@ -85,7 +82,7 @@ class TvSession(private val context: Context) {
                     )
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     if (generation.get() != request) throw kotlinx.coroutines.CancellationException("Connection superseded")
-                    AdbSocketClient.setReadTimeout(connection, 10_000)
+                    transport.readTimeout(connection, 10_000)
                     dadb = connection
                     _device.value = named
                     _state.value = ConnState.Connected(named, latency)
@@ -109,17 +106,43 @@ class TvSession(private val context: Context) {
         withContext(Dispatchers.IO) { closeQuietly() }
     }
 
+    /** Replaces only the dead control socket. Logical TV identity, binding and page models remain valid. */
+    internal suspend fun repairControl(binding: TvBinding): Result<Unit> = lock.withLock {
+        withContext(Dispatchers.IO) {
+            var candidate: Dadb? = null
+            try {
+                check(matches(binding)) { "TV changed; recovery cancelled" }
+                val replacement = transport.control(binding.device, 5_000)
+                candidate = replacement
+                val reply = replacement.shell("echo tela-ok")
+                check(reply.exitCode == 0 && reply.output.trim() == "tela-ok") { "TV did not confirm recovery" }
+                check(readIdentity(replacement, binding.device) == binding.device.id) { "TV identity changed; reconnect manually" }
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                transport.readTimeout(replacement, 10_000)
+                commandLock.withLock {
+                    check(matches(binding)) { "TV changed; recovery cancelled" }
+                    val previous = dadb
+                    dadb = replacement
+                    if (previous !== replacement) runCatching { previous?.close() }
+                }
+                Result.success(Unit)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (failure: Exception) { Result.failure(failure) }
+            finally { if (candidate !== dadb) runCatching { candidate?.close() } }
+        }
+    }
+
     internal suspend fun probe(binding: TvBinding): Boolean = commandLock.withLock {
         withContext(Dispatchers.IO) {
             if (!matches(binding)) return@withContext false
             val connection = dadb ?: return@withContext false
             try {
-                AdbSocketClient.setReadTimeout(connection, 3_000)
+                transport.readTimeout(connection, 3_000)
                 val result = connection.shell("echo tela-ok")
                 matches(binding) && result.exitCode == 0 && result.output.trim() == "tela-ok"
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (_: Exception) { false }
-            finally { runCatching { AdbSocketClient.setReadTimeout(connection, 10_000) } }
+            finally { runCatching { transport.readTimeout(connection, 10_000) } }
         }
     }
 
@@ -141,9 +164,7 @@ class TvSession(private val context: Context) {
 
     internal fun openBound(binding: TvBinding, readTimeoutMs: Int = 15_000): Dadb {
         check(matches(binding)) { "TV changed; reopen this operation on the selected TV" }
-        val connection = if (readTimeoutMs == 0) {
-            AdbSocketClient.connect(binding.device.host, binding.device.port, keys())
-        } else Dadb.create(binding.device.host, binding.device.port, keys(), 5_000, readTimeoutMs, true)
+        val connection = transport.bound(binding.device, readTimeoutMs)
         try {
             if (binding.device.id.startsWith("tv-")) {
                 check(readIdentity(connection, binding.device) == binding.device.id) { "TV identity changed at this address" }

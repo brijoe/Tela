@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_restoring">正在恢复电视连接…</string>
+    <string name="connection_unavailable">电视连接暂时不可用</string>
+    <string name="connection_waiting_task">连接中断，等待当前任务结束后恢复。</string>
+    <string name="connection_retry">重新连接</string>
+</resources>

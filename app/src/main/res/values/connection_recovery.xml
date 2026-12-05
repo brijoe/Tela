@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_restoring">Restoring the TV connection…</string>
+    <string name="connection_unavailable">TV connection unavailable</string>
+    <string name="connection_waiting_task">Connection interrupted; recovery will wait for the current task.</string>
+    <string name="connection_retry">Reconnect</string>
+</resources>

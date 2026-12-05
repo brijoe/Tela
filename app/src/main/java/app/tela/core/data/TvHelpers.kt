@@ -137,6 +137,30 @@ internal class TvHelpers(private val context: Context, private val session: TvSe
         }
     }
 
+    /** Restore only the key transport after an idle control socket repair; never reload the catalog. */
+    suspend fun reconnectInput(binding: app.tela.core.adb.TvBinding) {
+        withContext(Dispatchers.IO) {
+            var verification: Dadb? = null
+            try {
+                if (!session.matches(binding)) return@withContext
+                verification = session.openBound(binding)
+                val helper = installer.ensure(verification, app.tela.core.adb.HelperArtifacts.KEYS)
+                keyLock.withLock {
+                    if (!session.matches(binding)) return@withLock
+                    closeKeys()
+                    startKeys(helper, binding)
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                if (session.matches(binding) && _preparation.value.phase == HelperPhase.READY) {
+                    _preparation.value = _preparation.value.copy(error = failure.message ?: failure.javaClass.simpleName)
+                }
+            } finally {
+                runCatching { verification?.close() }
+            }
+        }
+    }
+
     suspend fun sendKey(code: Int, binding: app.tela.core.adb.TvBinding): Boolean = keyLock.withLock {
         withContext(Dispatchers.IO) {
             val channel = keyChannel ?: return@withContext false
