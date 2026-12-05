@@ -45,15 +45,3 @@ data class AppSettings(
     val haptics: Boolean = true,
     val volumeKeys: Boolean = true,
 )
-
-data class NowPlaying(
-    val title: String,
-    val packageName: String?,
-    val playing: Boolean,
-)
-
-data class SessionUi(
-    val state: ConnState,
-    val device: TvDevice?,
-    val connectingTo: String? = null,
-)

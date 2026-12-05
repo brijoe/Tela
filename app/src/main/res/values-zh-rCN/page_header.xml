@@ -2,6 +2,5 @@
 <resources>
     <string name="action_back">返回</string>
     <string name="preview_compact_fullscreen">横屏查看画面</string>
-    <string name="preview_compact_hint">当前小窗口优先保留完整遥控按键。</string>
     <string name="remote_notice">遥控连接提示</string>
 </resources>

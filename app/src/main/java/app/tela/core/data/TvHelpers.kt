@@ -3,9 +3,6 @@ package app.tela.core.data
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.AtomicFile
-import app.tela.core.adb.HelperArtifact
-import app.tela.core.adb.HelperDeployer
-import app.tela.core.adb.HelperRemote
 import app.tela.core.adb.TvSession
 import app.tela.core.adb.rawExecService
 import app.tela.core.model.ConnState

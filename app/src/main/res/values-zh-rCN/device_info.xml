@@ -2,7 +2,6 @@
 <resources>
     <string name="tv_info_title">电视信息</string>
     <string name="tv_diag_title">连接诊断</string>
-    <string name="tv_info_back">返回</string>
     <string name="tv_info_refresh">刷新</string>
     <string name="tv_info_retry">重试</string>
     <string name="tv_info_loading">正在读取当前电视…</string>

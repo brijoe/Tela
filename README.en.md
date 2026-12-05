@@ -46,7 +46,7 @@ The app has three main sections: **Remote**, **Apps**, and **Devices**. Live pic
 | Infrared | Offline keys on phones with a compatible IR emitter. The bundled profile currently targets Xiaomi TVs only. |
 | Languages | Simplified Chinese, English, or the system app language. |
 
-Returning from the background keeps the current page and uses lightweight health checks. A broken control socket for the same TV is repaired without resetting the logical session, navigating to the connection page, or clearing the application list; failed recovery is reported on the existing page. Cached application icons are reused. The file browser remembers its folder and scroll position in process memory and does not poll for changes in the background.
+Returning from the background keeps the current page and uses lightweight health checks. A broken control socket for the same TV is repaired without resetting the logical session, navigating to the connection page, or clearing the application list; failed recovery is reported on the existing page. Cached application icons are reused. The file browser caches recently visited folders and each folder's scroll position per TV, restores cache hits without rereading, and does not poll in the background. First visits, explicit refreshes and affected file operations read as needed. File actions use a bottom sheet, and acknowledged deletion updates the visible list in place. See the [file-browser notes](docs/FILE_BROWSER.md) for limits and acceptance status.
 
 ## Connect a TV
 
@@ -101,7 +101,7 @@ Build the release variant:
 ./gradlew :app:assembleRelease
 ```
 
-Release signing is not configured in source; the release output is unsigned until you supply your own signing process. A debug/test certificate is not a production publishing identity, and a different certificate generally cannot update an existing test-signed installation in place.
+Release builds enable R8 code shrinking; see the [APK size and cleanup notes](docs/APK_SIZE.md) for measured results and validation limits. Release signing is not configured in source; the release output is unsigned until you supply your own signing process. A debug/test certificate is not a production publishing identity, and a different certificate generally cannot update an existing test-signed installation in place.
 
 For SDK setup, ARM64 AAPT2 configuration, and rebuilding the bundled helpers, see [Building](docs/BUILDING.md).
 

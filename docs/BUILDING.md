@@ -47,6 +47,10 @@ Current tests cover identity reuse, device-bound tasks and cancellation, helper 
 
 Output / 产物：`app/build/outputs/apk/release/app-release-unsigned.apk`。
 
+Release builds enable R8 code shrinking and optimization with the default Android optimize rules and the narrow application rules in [proguard-rules.pro](../app/proguard-rules.pro). These preserve the `dadb.Dadb` proxy API, its Kotlin `DefaultImpls` bridges, the socket-timeout interface, and the `Exceptions` attribute. Java Proxy requires the declared checked exceptions as well as method names: losing that metadata turns an expected stream-open failure into `UndeclaredThrowableException`, bypassing preview startup retries. Dependency consumer rules continue to protect their own reflection and JNI boundaries. Keep the generated mapping files privately with each shipped build for crash diagnosis.
+
+Release 已开启 R8 代码精简，ADB 动态代理相关接口有独立保留规则。资源压缩未开启，`android.enableResourceOptimizations=false` 仍保留以兼容下述 ARM64 AAPT2 环境；不要把代码精简与资源优化开关混为一谈。电视助手作为独立 assets 原样打包，不参与手机端 R8。体积对比、遗留文件清理和验证边界见 [APK size notes](APK_SIZE.md)。
+
 No production signing key is included or generated automatically. Sign with a key that you own and keep private. Do not publish a debug-key-signed test candidate as a production build. A different signer generally cannot overwrite an existing installation; uninstalling loses private app data and the ADB identity.
 
 仓库没有正式签名配置和私钥，Release 默认未签名。正式发布前请确定签名保管和从测试证书迁移的方案，不能通过把密码写进构建脚本解决。

@@ -8,30 +8,22 @@
     <string name="action_done">完成</string>
     <string name="action_close">关闭</string>
     <string name="action_refresh">刷新</string>
-    <string name="action_add">添加</string>
     <string name="action_connect">连接</string>
-    <string name="action_switch">切换</string>
     <string name="action_open">打开</string>
     <string name="action_send">发送</string>
     <string name="action_uninstall">卸载</string>
-    <string name="action_remove">删除</string>
 
     <!-- connect -->
-    <string name="brand">视控 · Tela</string>
     <string name="connect_title">选择你的电视</string>
-    <string name="connect_subtitle">手机与电视连在同一个 Wi-Fi，就能自动发现</string>
     <string name="connect_scanning">正在搜索同一网络下的电视…</string>
     <string name="connect_empty">还没有发现设备</string>
     <string name="connect_manual">手动输入 IP 地址</string>
     <string name="connect_dialog_title">手动添加</string>
     <string name="connect_dialog_hint">192.168.1.23</string>
-    <string name="connect_tip_title">第一次连接</string>
     <string name="connect_tip_body">在电视上打开「开发者选项 → USB 调试（或网络调试）」。连接时电视会弹出授权，点「允许」即可。</string>
     <string name="connect_saved">已保存的设备</string>
     <string name="connect_nearby">发现的设备</string>
-    <string name="connect_found">已发现 %1$d 台</string>
     <string name="connect_connecting">正在连接 %1$s…</string>
-    <string name="connect_wait_authorize">等待电视上点「允许」。电视待机时这个弹窗是看不见的，请先点亮电视屏幕。</string>
     <string name="connect_failed_timeout">连接超时，确认电视和手机在同一 Wi-Fi</string>
     <string name="connect_failed_refused">连接被拒绝，请检查电视 IP、调试端口和网络调试开关。</string>
     <string name="connect_failed_auth">电视拒绝了调试授权，请重连并在电视上点「允许」</string>
@@ -47,11 +39,9 @@
     <!-- tabs -->
     <string name="tab_remote">遥控</string>
     <string name="tab_apps">应用</string>
-    <string name="tab_cast">投屏</string>
     <string name="tab_settings">设置</string>
 
     <!-- remote -->
-    <string name="remote_connected">已连接 · %1$d ms</string>
     <string name="remote_connecting">连接中…</string>
     <string name="remote_back">返回</string>
     <string name="remote_home">主页</string>
@@ -62,11 +52,8 @@
     <string name="remote_volume_up">音量 +</string>
     <string name="remote_volume_down">音量 −</string>
     <string name="remote_mute">静音</string>
-    <string name="remote_now_playing">电视正在播放</string>
-    <string name="remote_nothing_playing">电视当前没有播放内容</string>
     <string name="remote_text_title">发送文字到电视</string>
     <string name="remote_text_hint">输入后按发送</string>
-    <string name="remote_text_sent">已发送</string>
 
     <!-- apps -->
     <string name="apps_title">应用</string>
@@ -77,9 +64,6 @@
     <string name="apps_filter_system">系统应用</string>
     <string name="apps_loading">正在读取电视上的应用…</string>
     <string name="apps_empty">还没有读取到应用</string>
-    <string name="apps_installing">正在安装 %1$s</string>
-    <string name="apps_install_done">安装完成</string>
-    <string name="apps_install_failed">安装失败：%1$s</string>
     <string name="apps_uninstall_title">卸载 %1$s？</string>
     <string name="apps_uninstall_body">这会从电视上移除该应用，数据一并删除。</string>
     <string name="apps_uninstalled">已卸载</string>
@@ -89,30 +73,14 @@
     <string name="apps_pick_apk">选择要安装的 APK</string>
 
     <!-- cast -->
-    <string name="cast_title">投屏</string>
-    <string name="cast_idle_title">把电视画面投到手机</string>
-    <string name="cast_idle_body">在家里任何位置看电视正在播什么。只传画面，不含声音。</string>
-    <string name="cast_start">开始投屏</string>
-    <string name="cast_stop">停止投屏</string>
     <string name="cast_quality">画质</string>
-    <string name="cast_quality_auto">自适应</string>
-    <string name="cast_fps">帧率上限</string>
     <string name="cast_keep_awake">投屏时屏幕常亮</string>
-    <string name="cast_rotate">旋转</string>
-    <string name="cast_mute">静音</string>
-    <string name="cast_fullscreen">全屏</string>
     <string name="cast_snapshot">截图</string>
-    <string name="cast_hint">仅传画面，建议使用 5GHz Wi-Fi。开始时会临时上传并运行开源 scrcpy 采集端，不安装电视 App。受保护视频可能无法采集，请先在电视主页测试。</string>
-    <string name="cast_latency">%1$d ms</string>
     <string name="cast_starting">正在启动投屏…</string>
-    <string name="cast_failed">投屏失败：%1$s</string>
     <string name="cast_snapshot_saved">截图已保存到相册</string>
-    <string name="cast_mirroring">正在投屏</string>
-    <string name="cast_tap_fullscreen">双击画面全屏</string>
 
     <!-- settings -->
     <string name="settings_title">设置</string>
-    <string name="settings_subtitle">连接、遥控与投屏</string>
     <string name="settings_general">通用</string>
     <string name="settings_language">语言</string>
     <string name="settings_language_hint">切换后立即生效</string>
@@ -122,23 +90,18 @@
     <string name="settings_volume_keys">音量键控制电视</string>
     <string name="settings_volume_keys_hint">直接按手机音量键调节</string>
     <string name="settings_devices">我的设备</string>
-    <string name="settings_add_device">添加新的电视</string>
     <string name="settings_cast">投屏</string>
     <string name="settings_quality_hint">画质越高越占带宽</string>
-    <string name="settings_fps_hint">部分电视仅支持 30 fps</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="settings_licenses">开源许可</string>
-    <string name="settings_language_changed">语言已切换</string>
     <!-- ir -->
     <string name="ir_title">红外遥控</string>
-    <string name="ir_subtitle">不连 Wi-Fi，直接发射红外</string>
     <string name="ir_no_network">无需网络</string>
     <string name="ir_brand_xiaomi">小米电视</string>
     <string name="ir_brand_note">仅支持当前小米码组</string>
     <string name="ir_hint">把手机顶部红外口对准电视，距离 3 米内最稳。</string>
     <string name="ir_no_emitter">这台手机没有红外发射器</string>
     <string name="ir_no_emitter_hint">请使用网络遥控（Wi-Fi + ADB）。</string>
-    <string name="ir_entry_title">没有网络？用红外遥控</string>
     <string name="ir_entry_desc">不需要 Wi-Fi，可发送电源、音量和导航按键</string>
     <string name="ir_entry_action">打开</string>
     <string name="helpers_preparing">电视已连接 · 正在准备遥控助手…</string>
@@ -150,7 +113,6 @@
     <string name="ir_failed">红外发射失败，请检查手机硬件支持后重试。</string>
     <string name="text_ascii_hint">当前仅支持英文字母、数字和空格，暂不支持中文输入。</string>
     <string name="connect_pending">正在使用已保存的身份连接。只有电视实际弹出新授权框时才需要允许。</string>
-    <string name="licenses_title">开源许可说明</string>
     <string name="snapshot_failed">截图保存失败</string>
     <string name="device_forget_title">忘记 %1$s？</string>
     <string name="device_forget_body">移除 %1$s 的保存记录，若正在连接则断开。这不会撤销电视端的调试授权。</string>
@@ -159,7 +121,6 @@
     <string name="preview_off_body">遥控可用，开启后才采集电视画面。</string>
     <string name="preview_enable">开启画面</string>
     <string name="preview_disable">停止画面</string>
-    <string name="preview_collapse">收起画面</string>
     <string name="preview_label">电视画面</string>
     <string name="preview_interrupted_title">画面连接已中断</string>
     <string name="preview_interrupted_body">遥控仍可用，已隐藏过期画面。</string>
@@ -168,8 +129,6 @@
     <string name="preview_more">画面选项</string>
     <string name="preview_fullscreen">全屏遥控</string>
     <string name="preview_exit_fullscreen">退出全屏</string>
-    <string name="remote_controls">遥控器</string>
-    <string name="remote_network_ready">已连接 · 网络遥控</string>
     <string name="remote_up">向上</string>
     <string name="remote_down">向下</string>
     <string name="remote_left">向左</string>
@@ -203,6 +162,5 @@
     <string name="devices_tasks_block">有传输任务正在进行，请完成或取消后再切换电视。</string>
     <string name="devices_cancel_switch">取消任务并切换</string>
     <string name="devices_keep_current">保留当前电视</string>
-    <string name="devices_subtitle">已保存的电视和管理工具</string>
     <string name="devices_switch">切换</string>
 </resources>

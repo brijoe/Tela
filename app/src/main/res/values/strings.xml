@@ -8,30 +8,22 @@
     <string name="action_done">Done</string>
     <string name="action_close">Close</string>
     <string name="action_refresh">Refresh</string>
-    <string name="action_add">Add</string>
     <string name="action_connect">Connect</string>
-    <string name="action_switch">Switch</string>
     <string name="action_open">Open</string>
     <string name="action_send">Send</string>
     <string name="action_uninstall">Uninstall</string>
-    <string name="action_remove">Remove</string>
 
     <!-- connect -->
-    <string name="brand">Tela</string>
     <string name="connect_title">Choose your TV</string>
-    <string name="connect_subtitle">Phones and TVs on the same Wi-Fi find each other automatically</string>
     <string name="connect_scanning">Searching for TVs on this network…</string>
     <string name="connect_empty">Nothing found yet</string>
     <string name="connect_manual">Enter IP address manually</string>
     <string name="connect_dialog_title">Add by IP</string>
     <string name="connect_dialog_hint">192.168.1.23</string>
-    <string name="connect_tip_title">First time here?</string>
     <string name="connect_tip_body">On the TV, turn on Developer options → USB debugging (or Network debugging). When you connect, the TV asks for permission — just tap Allow.</string>
     <string name="connect_saved">Saved devices</string>
     <string name="connect_nearby">Found on network</string>
-    <string name="connect_found">%1$d found</string>
     <string name="connect_connecting">Connecting to %1$s…</string>
-    <string name="connect_wait_authorize">Waiting for “Allow” on the TV. If the TV is in standby the dialog is invisible — turn the screen on first.</string>
     <string name="connect_failed_timeout">Timed out. Make sure the TV and phone are on the same Wi-Fi.</string>
     <string name="connect_failed_refused">The connection was refused. Check the TV address, debugging port and network debugging setting.</string>
     <string name="connect_failed_auth">The TV rejected debugging. Reconnect and tap Allow on the TV.</string>
@@ -47,11 +39,9 @@
     <!-- tabs -->
     <string name="tab_remote">Remote</string>
     <string name="tab_apps">Apps</string>
-    <string name="tab_cast">Cast</string>
     <string name="tab_settings">Settings</string>
 
     <!-- remote -->
-    <string name="remote_connected">Connected · %1$d ms</string>
     <string name="remote_connecting">Connecting…</string>
     <string name="remote_back">Back</string>
     <string name="remote_home">Home</string>
@@ -62,11 +52,8 @@
     <string name="remote_volume_up">Volume up</string>
     <string name="remote_volume_down">Volume down</string>
     <string name="remote_mute">Mute</string>
-    <string name="remote_now_playing">Playing on TV</string>
-    <string name="remote_nothing_playing">Nothing playing right now</string>
     <string name="remote_text_title">Send text to TV</string>
     <string name="remote_text_hint">Type, then press send</string>
-    <string name="remote_text_sent">Sent</string>
 
     <!-- apps -->
     <string name="apps_title">Apps</string>
@@ -77,9 +64,6 @@
     <string name="apps_filter_system">System</string>
     <string name="apps_loading">Reading apps from the TV…</string>
     <string name="apps_empty">No apps loaded yet</string>
-    <string name="apps_installing">Installing %1$s</string>
-    <string name="apps_install_done">Installed</string>
-    <string name="apps_install_failed">Install failed: %1$s</string>
     <string name="apps_uninstall_title">Uninstall %1$s?</string>
     <string name="apps_uninstall_body">The app and its data will be removed from the TV.</string>
     <string name="apps_uninstalled">Uninstalled</string>
@@ -89,30 +73,14 @@
     <string name="apps_pick_apk">Choose an APK to install</string>
 
     <!-- cast -->
-    <string name="cast_title">Cast</string>
-    <string name="cast_idle_title">Mirror the TV to your phone</string>
-    <string name="cast_idle_body">Watch what is on the TV from anywhere in the house. Picture only, no audio.</string>
-    <string name="cast_start">Start casting</string>
-    <string name="cast_stop">Stop casting</string>
     <string name="cast_quality">Quality</string>
-    <string name="cast_quality_auto">Auto</string>
-    <string name="cast_fps">Frame rate cap</string>
     <string name="cast_keep_awake">Keep screen on while casting</string>
-    <string name="cast_rotate">Rotate</string>
-    <string name="cast_mute">Mute</string>
-    <string name="cast_fullscreen">Fullscreen</string>
     <string name="cast_snapshot">Snapshot</string>
-    <string name="cast_hint">Picture only; 5GHz Wi-Fi recommended. Starting temporarily uploads and runs the open-source scrcpy capture helper, without installing a TV app. Protected video may not be captured; test the TV home screen first.</string>
-    <string name="cast_latency">%1$d ms</string>
     <string name="cast_starting">Starting cast…</string>
-    <string name="cast_failed">Cast failed: %1$s</string>
     <string name="cast_snapshot_saved">Snapshot saved to gallery</string>
-    <string name="cast_mirroring">Mirroring</string>
-    <string name="cast_tap_fullscreen">Double tap to go fullscreen</string>
 
     <!-- settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Connect, control, cast</string>
     <string name="settings_general">General</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_hint">Applies immediately</string>
@@ -122,23 +90,18 @@
     <string name="settings_volume_keys">Volume keys control TV</string>
     <string name="settings_volume_keys_hint">Use the phone’s volume rocker</string>
     <string name="settings_devices">My TVs</string>
-    <string name="settings_add_device">Add a new TV</string>
     <string name="settings_cast">Casting</string>
     <string name="settings_quality_hint">Higher quality uses more bandwidth</string>
-    <string name="settings_fps_hint">Some TVs only support 30 fps</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_licenses">Open source licenses</string>
-    <string name="settings_language_changed">Language updated</string>
     <!-- ir -->
     <string name="ir_title">IR remote</string>
-    <string name="ir_subtitle">Works offline — sends real infrared</string>
     <string name="ir_no_network">Offline</string>
     <string name="ir_brand_xiaomi">Xiaomi TV</string>
     <string name="ir_brand_note">Xiaomi code profile only</string>
     <string name="ir_hint">Point the top edge of the phone at the TV, within 3 m.</string>
     <string name="ir_no_emitter">This phone has no IR emitter</string>
     <string name="ir_no_emitter_hint">Use the network remote (Wi-Fi + ADB) instead.</string>
-    <string name="ir_entry_title">No network? Use IR</string>
     <string name="ir_entry_desc">Works without Wi-Fi; power, volume and navigation only</string>
     <string name="ir_entry_action">Open</string>
     <string name="helpers_preparing">TV connected · preparing remote helpers…</string>
@@ -150,7 +113,6 @@
     <string name="ir_failed">IR transmission failed. Check hardware support and try again.</string>
     <string name="text_ascii_hint">English letters, numbers and spaces only. Chinese input is not supported yet.</string>
     <string name="connect_pending">Connecting with your saved identity. Only approve on the TV if a new authorization dialog appears.</string>
-    <string name="licenses_title">Open source notices</string>
     <string name="snapshot_failed">Could not save screenshot</string>
     <string name="device_forget_title">Forget %1$s?</string>
     <string name="device_forget_body">Remove the saved record for %1$s and disconnect if active. This does not revoke authorization on the TV.</string>
@@ -159,7 +121,6 @@
     <string name="preview_off_body">Remote ready. Screen capture starts only when enabled.</string>
     <string name="preview_enable">Enable picture</string>
     <string name="preview_disable">Stop picture</string>
-    <string name="preview_collapse">Hide picture</string>
     <string name="preview_label">TV picture</string>
     <string name="preview_interrupted_title">Picture connection interrupted</string>
     <string name="preview_interrupted_body">Remote control is still available. Old frames are hidden.</string>
@@ -168,8 +129,6 @@
     <string name="preview_more">Picture options</string>
     <string name="preview_fullscreen">Fullscreen remote</string>
     <string name="preview_exit_fullscreen">Exit fullscreen</string>
-    <string name="remote_controls">Remote control</string>
-    <string name="remote_network_ready">Connected · network remote</string>
     <string name="remote_up">Up</string>
     <string name="remote_down">Down</string>
     <string name="remote_left">Left</string>
@@ -203,6 +162,5 @@
     <string name="devices_tasks_block">A transfer is active. Finish or cancel it before changing TVs.</string>
     <string name="devices_cancel_switch">Cancel task and switch</string>
     <string name="devices_keep_current">Keep current TV</string>
-    <string name="devices_subtitle">Your saved TVs and management tools</string>
     <string name="devices_switch">Switch</string>
 </resources>

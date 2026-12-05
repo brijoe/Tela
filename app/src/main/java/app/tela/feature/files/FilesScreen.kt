@@ -91,6 +91,7 @@ private class FilesTaskOwner(
     private val memory: FileBrowserMemory,
 ) : androidx.lifecycle.ViewModel() {
     private val restored = deviceId?.let(memory::restore)
+    private var cleared = false
     val scope: kotlinx.coroutines.CoroutineScope get() = viewModelScope
     val browser = FileBrowserSession(restoredFromMemory = restored != null)
     val roots = mutableStateOf(restored?.roots.orEmpty())
@@ -98,34 +99,67 @@ private class FilesTaskOwner(
     val downloadsPath = mutableStateOf(restored?.downloadsPath)
     val attemptedPath = mutableStateOf(restored?.attemptedPath)
     val error = mutableStateOf<String?>(null)
-    val listState = androidx.compose.foundation.lazy.LazyListState(
+    val listState = mutableStateOf(androidx.compose.foundation.lazy.LazyListState(
         firstVisibleItemIndex = restored?.scrollIndex ?: 0,
         firstVisibleItemScrollOffset = restored?.scrollOffset ?: 0,
-    )
+    ))
     var needsRefresh = false
 
-    fun markBrowserChanged() {
-        needsRefresh = true
-        deviceId?.let(memory::forget)
+    fun cachedDirectory(path: String): FileBrowserSnapshot? = deviceId?.let { memory.restoreDirectory(it, path) }
+
+    fun invalidateDirectory(path: String, descendants: Boolean = false) {
+        if (sameDirectory(attemptedPath.value, path) || descendants && filePathInTree(attemptedPath.value, path)) needsRefresh = true
+        deviceId?.let { memory.invalidateDirectory(it, path, descendants) }
     }
 
-    fun rememberBrowser() {
-        if (needsRefresh) return
+    fun markBrowserChanged(path: String? = null) {
+        browser.contentChanged()
+        val parent = path?.let { TvFilePaths.parent(TvFilePaths.canonicalAlias(it), roots.value.map { root -> TvFilePaths.canonicalAlias(root.path) }) }
+        if (path == null || sameDirectory(attemptedPath.value, path) || sameDirectory(attemptedPath.value, parent)) needsRefresh = true
+        deviceId?.let { id ->
+            if (path == null) memory.forget(id) else {
+                memory.invalidateDirectory(id, path)
+                parent?.let { memory.invalidateDirectory(id, it) }
+            }
+        }
+    }
+
+    fun cacheDirectory(shown: TvDirectory, scrollIndex: Int = 0, scrollOffset: Int = 0) {
+        if (cleared) return
         val id = deviceId ?: return
-        val shown = directory.value ?: return
         val availableRoots = roots.value
         if (availableRoots.isEmpty()) return
+        val safeIndex = scrollIndex.coerceIn(0, shown.entries.lastIndex.coerceAtLeast(0))
         memory.save(id, FileBrowserSnapshot(
             roots = availableRoots,
             directory = shown,
             downloadsPath = downloadsPath.value,
             attemptedPath = shown.path,
-            scrollIndex = listState.firstVisibleItemIndex,
-            scrollOffset = listState.firstVisibleItemScrollOffset,
+            scrollIndex = safeIndex,
+            scrollOffset = if (shown.entries.isEmpty() || safeIndex != scrollIndex) 0 else scrollOffset,
         ))
     }
 
-    override fun onCleared() { rememberBrowser() }
+    fun rememberBrowser() {
+        if (cleared || needsRefresh) return
+        val shown = directory.value ?: return
+        cacheDirectory(shown, listState.value.firstVisibleItemIndex, listState.value.firstVisibleItemScrollOffset)
+    }
+
+    fun showCached(snapshot: FileBrowserSnapshot) {
+        roots.value = snapshot.roots
+        downloadsPath.value = snapshot.downloadsPath
+        attemptedPath.value = snapshot.directory.path
+        directory.value = snapshot.directory
+        listState.value = androidx.compose.foundation.lazy.LazyListState(snapshot.scrollIndex, snapshot.scrollOffset)
+        needsRefresh = false
+        rememberBrowser()
+    }
+
+    override fun onCleared() {
+        rememberBrowser()
+        cleared = true
+    }
 }
 
 @Composable
@@ -158,7 +192,25 @@ private fun FileEntryIcon(directory: Boolean) {
 private data class UploadSelection(val binding: TvBinding, val directory: String, val uri: Uri, val name: String)
 private data class DownloadSelection(val binding: TvBinding, val file: TvFileEntry)
 private data class NameOperation(val file: TvFileEntry?)
+private data class FileActionSelection(val binding: TvBinding, val file: TvFileEntry, val directory: String)
 
+private fun sameDirectory(left: String?, right: String?): Boolean =
+    left != null && right != null && TvFilePaths.canonicalAlias(left) == TvFilePaths.canonicalAlias(right)
+
+@Composable
+private fun FileMenuAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, destructive: Boolean = false, onClick: () -> Unit) {
+    val tint = if (destructive) Danger else TextPrimary
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(21.dp))
+        Text(label, color = tint, fontSize = 14.sp)
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     val connection by container.session.state.collectAsStateWithLifecycle()
@@ -173,8 +225,8 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     var downloadsPath by owner.downloadsPath
     var error by owner.error
     var loading by remember(binding?.key) { mutableStateOf(false) }
-    var selected by remember(binding?.key) { mutableStateOf<TvFileEntry?>(null) }
-    var deleting by remember(binding?.key) { mutableStateOf<TvFileEntry?>(null) }
+    var selected by remember(binding?.key) { mutableStateOf<FileActionSelection?>(null) }
+    var deleting by remember(binding?.key) { mutableStateOf<FileActionSelection?>(null) }
     var naming by remember(binding?.key) { mutableStateOf<NameOperation?>(null) }
     var pendingUpload by remember { mutableStateOf<Pair<TvBinding, String>?>(null) }
     var conflict by remember { mutableStateOf<UploadSelection?>(null) }
@@ -186,6 +238,8 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     val currentBinding = rememberUpdatedState(binding)
     val currentDirectory = rememberUpdatedState(directory)
     val screenActive = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    var directoryRead by remember(binding?.key) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     DisposableEffect(Unit) {
         screenActive.set(true)
         onDispose {
@@ -197,46 +251,80 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     fun current(target: TvBinding): Boolean = screenActive.get() &&
         currentBinding.value?.key == target.key && container.files.matches(target)
     fun showFailure(target: TvBinding, failure: Throwable) {
-        if (current(target)) error = failure.message ?: failure.javaClass.simpleName
+        if (current(target)) scope.launch {
+            snackbar.showSnackbar(resources.getString(R.string.files_error, failure.message ?: failure.javaClass.simpleName))
+        }
     }
-    fun load(path: String) {
+    fun load(path: String, force: Boolean = false) {
         val target = binding ?: return
         if (!current(target)) return
+        directoryRead?.cancel()
         val request = ++navigationVersion
-        val navigating = attemptedPath != path
-        owner.needsRefresh = false
+        val contentVersion = owner.browser.captureReadVersion()
+        owner.rememberBrowser()
+        val navigating = !sameDirectory(directory?.path, path)
         attemptedPath = path
-        directory = null
         selected = null
         deleting = null
         naming = null
-        loading = true
         error = null
-        scope.launch {
+        if (!force) owner.cachedDirectory(path)?.let { cached ->
+            owner.showCached(cached)
+            loading = false
+            return
+        }
+        if (navigating) {
+            directory = null
+            owner.listState.value = androidx.compose.foundation.lazy.LazyListState()
+        }
+        loading = true
+        directoryRead = scope.launch {
             try {
+                if (roots.isEmpty()) {
+                    val available = container.files.roots(target)
+                    if (!current(target) || request != navigationVersion) return@launch
+                    roots = available
+                }
                 val result = container.files.list(target, path)
                 if (current(target) && request == navigationVersion) {
+                    if (!owner.browser.acceptsReadResult(contentVersion)) {
+                        if (owner.needsRefresh || directory == null) load(path, force = true)
+                        return@launch
+                    }
                     directory = result
-                    if (navigating) owner.listState.scrollToItem(0)
+                    attemptedPath = result.path
+                    owner.needsRefresh = false
                     owner.rememberBrowser()
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
-                if (current(target) && request == navigationVersion) { directory = null; showFailure(target, failure) }
+                if (current(target) && request == navigationVersion) {
+                    if (!owner.browser.acceptsReadResult(contentVersion)) {
+                        if (owner.needsRefresh || directory == null) load(path, force = true)
+                    } else if (directory == null) error = failure.message ?: failure.javaClass.simpleName
+                    else showFailure(target, failure)
+                }
             } finally { if (current(target) && request == navigationVersion) loading = false }
         }
     }
     fun upload(selection: UploadSelection, policy: FileConflict) {
         if (!current(selection.binding)) return
         operationScope.launch {
+            owner.markBrowserChanged(selection.directory)
             try {
                 container.files.upload(selection.binding, selection.directory, selection.name, selection.uri, policy)
-                if (owner.attemptedPath.value == selection.directory && container.files.matches(selection.binding)) {
-                    if (current(selection.binding)) load(selection.directory) else owner.markBrowserChanged()
+                owner.markBrowserChanged(selection.directory)
+                if (sameDirectory(owner.attemptedPath.value, selection.directory) && container.files.matches(selection.binding)) {
+                    if (current(selection.binding)) load(selection.directory, force = true) else owner.markBrowserChanged(selection.directory)
                 }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: TvFileConflict) { if (current(selection.binding)) conflict = selection }
-            catch (failure: Exception) { showFailure(selection.binding, failure) }
+            } catch (cancelled: CancellationException) {
+                owner.markBrowserChanged(selection.directory)
+                throw cancelled
+            } catch (_: TvFileConflict) { if (current(selection.binding)) conflict = selection }
+            catch (failure: Exception) {
+                owner.markBrowserChanged(selection.directory)
+                showFailure(selection.binding, failure)
+            }
         }
     }
     val uploadPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -276,40 +364,49 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     LaunchedEffect(binding?.key) {
         conflict = null
         replacing = null
-        if (binding != null) {
-            if (owner.needsRefresh && attemptedPath != null) {
-                load(checkNotNull(attemptedPath))
-                return@LaunchedEffect
-            }
-            if (!owner.browser.beginInitialRead()) return@LaunchedEffect
-            val target = binding
-            loading = true
-            directory = null
-            error = null
-            try {
-                val availableRoots = container.files.roots(target)
-                val shared = availableRoots.firstOrNull { it.path == "/storage/emulated/0" || it.path == TvFilePaths.shared }
-                var downloads: String? = null
-                val preferred = shared?.let { root ->
-                    val result = container.files.list(target, root.path)
-                    downloads = result.entries.firstOrNull { it.name == "Download" && it.directory && it.readable }?.path
-                    downloads ?: root.path
-                } ?: availableRoots.firstOrNull()?.path
-                check(preferred != null) { resources.getString(R.string.files_no_roots) }
-                val result = container.files.list(target, preferred)
-                if (current(target)) {
-                    roots = availableRoots
-                    downloadsPath = downloads
-                    attemptedPath = preferred
-                    directory = result
-                    owner.rememberBrowser()
-                }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { if (current(target)) { directory = null; showFailure(target, failure) } }
-            finally { if (current(target)) loading = false }
+        val target = binding ?: return@LaunchedEffect
+        if (owner.needsRefresh && attemptedPath != null) {
+            load(checkNotNull(attemptedPath), force = true)
+            return@LaunchedEffect
         }
+        if (directory == null && attemptedPath != null && error == null) {
+            load(checkNotNull(attemptedPath))
+            return@LaunchedEffect
+        }
+        if (!owner.browser.beginInitialRead()) return@LaunchedEffect
+        val request = ++navigationVersion
+        val contentVersion = owner.browser.captureReadVersion()
+        directoryRead = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+        loading = true
+        error = null
+        try {
+            val availableRoots = container.files.roots(target)
+            val shared = availableRoots.firstOrNull { it.path == "/storage/emulated/0" || it.path == TvFilePaths.shared }
+            val sharedDirectory = shared?.let { container.files.list(target, it.path) }
+            val downloads = sharedDirectory?.entries?.firstOrNull { it.name == "Download" && it.directory && it.readable }?.path
+            val preferred = downloads ?: shared?.path ?: availableRoots.firstOrNull()?.path
+            check(preferred != null) { resources.getString(R.string.files_no_roots) }
+            val result = sharedDirectory?.takeIf { sameDirectory(it.path, preferred) } ?: container.files.list(target, preferred)
+            if (current(target) && request == navigationVersion) {
+                roots = availableRoots
+                downloadsPath = downloads
+                if (!owner.browser.acceptsReadResult(contentVersion)) {
+                    load(preferred, force = true)
+                    return@LaunchedEffect
+                }
+                sharedDirectory?.takeUnless { sameDirectory(it.path, result.path) }?.let { owner.cacheDirectory(it) }
+                attemptedPath = result.path
+                directory = result
+                owner.needsRefresh = false
+                owner.rememberBrowser()
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (current(target) && request == navigationVersion) error = failure.message ?: failure.javaClass.simpleName
+        } finally { if (current(target) && request == navigationVersion) loading = false }
     }
-    val parent = directory?.let { TvFilePaths.parent(it.path, roots.map { root -> root.path }) }
+    val currentPath = directory?.path ?: attemptedPath
+    val parent = currentPath?.let { TvFilePaths.parent(TvFilePaths.canonicalAlias(it), roots.map { root -> TvFilePaths.canonicalAlias(root.path) }) }
     BackHandler {
         when {
             selected != null -> selected = null
@@ -322,14 +419,14 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     var showTransfers by remember { mutableStateOf(false) }
     val activeTasks = tasks.filter { it.binding.key == binding?.key && it.status == DeviceTaskStatus.RUNNING }
     val visibleTasks = tasks.filter { it.binding.device.id == binding?.device?.id }.takeLast(20).reversed()
-    val entries = if (error == null) directory?.entries.orEmpty() else emptyList()
+    val entries = directory?.entries.orEmpty()
     val sharedLabel = stringResource(R.string.files_shared)
-    val currentPath = directory?.path ?: attemptedPath
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             title = stringResource(R.string.files_title),
             deviceName = binding?.device?.displayName,
-            onBack = onBack,
+            onBack = { if (parent != null) load(parent) else onBack() },
         ) {
             HeaderAction(
                 icon = TelaIcons.Plus,
@@ -355,7 +452,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(stringResource(R.string.files_refresh)) },
                         enabled = binding != null && !loading,
-                        onClick = { more = false; load(currentPath ?: TvFilePaths.downloads) },
+                        onClick = { more = false; load(currentPath ?: TvFilePaths.downloads, force = true) },
                     )
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(stringResource(R.string.files_new_folder)) },
@@ -384,7 +481,8 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
             ) {
                 roots.forEach { root ->
                     val isShared = root.path == "/storage/emulated/0" || root.path == TvFilePaths.shared
-                    val isSelected = currentPath?.let { it == root.path || it.startsWith(root.path + "/") } == true && currentPath != downloadsPath
+                    val inDownloads = downloadsPath?.let { filePathInTree(currentPath, it) } == true
+                    val isSelected = filePathInTree(currentPath, root.path) && !inDownloads
                     androidx.compose.material3.FilterChip(
                         selected = isSelected,
                         onClick = { load(root.path) },
@@ -393,13 +491,13 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                 }
                 downloadsPath?.let { download ->
                     androidx.compose.material3.FilterChip(
-                        selected = currentPath == download || currentPath?.startsWith("$download/") == true,
+                        selected = filePathInTree(currentPath, download),
                         onClick = { load(download) }, label = { Text(stringResource(R.string.files_downloads), fontSize = 11.sp) },
                     )
                 }
             }
             Row(Modifier.fillMaxWidth().padding(start = 7.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.IconButton(enabled = parent != null && !loading, onClick = { parent?.let(::load) }) {
+                androidx.compose.material3.IconButton(enabled = parent != null, onClick = { parent?.let { load(it) } }) {
                     Icon(TelaIcons.ChevronUp, stringResource(R.string.files_up), modifier = Modifier.size(18.dp), tint = if (parent != null) TextMuted else TextMuted.copy(alpha = .35f))
                 }
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -408,7 +506,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                         Text(
                             if (crumb.path == downloadsPath) stringResource(R.string.files_downloads) else crumb.label,
                             fontSize = 11.sp, color = if (crumb.path == currentPath) TextPrimary else TextMuted, maxLines = 1,
-                            modifier = Modifier.clickable(enabled = !loading) { load(crumb.path) }.padding(horizontal = 6.dp, vertical = 13.dp),
+                            modifier = Modifier.clickable { load(crumb.path) }.padding(horizontal = 6.dp, vertical = 13.dp),
                         )
                     }
                 }
@@ -423,7 +521,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                         if (task.total != null && task.total > 0) {
                             LinearProgressIndicator(progress = { (task.bytes.toFloat() / task.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                             Text(stringResource(R.string.files_bytes, Formatter.formatFileSize(context, task.bytes), Formatter.formatFileSize(context, task.total)), color = TextMuted, fontSize = 10.sp)
-                        } else Text(Formatter.formatFileSize(context, task.bytes), color = TextMuted, fontSize = 10.sp)
+                        } else Text(if (task.bytes > 0) Formatter.formatFileSize(context, task.bytes) else resources.getString(R.string.files_working), color = TextMuted, fontSize = 10.sp)
                     }
                     TextButton(onClick = { container.tasks.cancel(task.id) }) { Text(stringResource(R.string.files_cancel), fontSize = 11.sp) }
                 }
@@ -433,17 +531,17 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                     error != null -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(TelaIcons.Info, null, tint = Danger, modifier = Modifier.size(28.dp))
                         Text(stringResource(R.string.files_error, error.orEmpty()), color = Danger, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-                        TextButton(onClick = { load(attemptedPath ?: TvFilePaths.downloads) }) { Text(stringResource(R.string.files_retry)) }
+                        TextButton(onClick = { load(attemptedPath ?: TvFilePaths.downloads, force = true) }) { Text(stringResource(R.string.files_retry)) }
                     }
                     loading && directory == null -> Text(stringResource(R.string.files_loading), color = TextMuted, fontSize = 12.sp, modifier = Modifier.align(Alignment.Center))
                     directory != null && entries.isEmpty() -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         FileEntryIcon(true)
                         Text(stringResource(R.string.files_empty), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
                     }
-                    else -> LazyColumn(Modifier.fillMaxSize(), state = owner.listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
+                    else -> LazyColumn(Modifier.fillMaxSize(), state = owner.listState.value, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
                         items(entries, key = { it.path }) { file ->
                             Row(
-                                Modifier.fillMaxWidth().height(76.dp).clickable(enabled = file.readable) { if (file.directory) load(file.path) else selected = file },
+                                Modifier.fillMaxWidth().height(76.dp).clickable(enabled = file.readable) { if (file.directory) load(file.path) else binding?.let { selected = FileActionSelection(it, file, file.path.substringBeforeLast('/')) } },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -457,7 +555,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                                     Text(if (date == null) size else "$size · $date", color = TextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
                                     if (!file.readable) Text(stringResource(R.string.files_no_access), color = Danger, fontSize = 10.sp)
                                 }
-                                androidx.compose.material3.IconButton(onClick = { selected = file }, modifier = Modifier.size(40.dp)) {
+                                androidx.compose.material3.IconButton(onClick = { binding?.let { selected = FileActionSelection(it, file, file.path.substringBeforeLast('/')) } }, modifier = Modifier.size(40.dp)) {
                                     Icon(TelaIcons.More, stringResource(R.string.files_actions), modifier = Modifier.size(19.dp), tint = TextMuted)
                                 }
                             }
@@ -467,6 +565,8 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
         }
+    }
+    androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp))
     }
     if (showHelp) AlertDialog(
         onDismissRequest = { showHelp = false },
@@ -500,18 +600,46 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         confirmButton = { TextButton(onClick = { showTransfers = false }) { Text(stringResource(R.string.action_close)) } },
     )
 
-    selected?.let { file ->
-        AlertDialog(onDismissRequest = { selected = null }, title = { Text(file.name) }, text = {
-            Column {
-                if (!file.directory && file.readable) TextButton(onClick = {
-                    pendingDownload = DownloadSelection(binding ?: return@TextButton, file)
-                    selected = null
-                    downloadPicker.launch(file.name)
-                }) { Text(stringResource(R.string.files_download)) }
-                if (directory?.writable == true && !file.directory) TextButton(onClick = { selected = null; naming = NameOperation(file) }) { Text(stringResource(R.string.files_rename)) }
-                if (directory?.writable == true) TextButton(onClick = { selected = null; deleting = file }) { Text(stringResource(R.string.files_delete), color = Danger) }
+    selected?.takeIf { current(it.binding) }?.let { selection ->
+        val file = selection.file
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { selected = null },
+            containerColor = app.tela.ui.theme.Surface,
+        ) {
+            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FileEntryIcon(file.directory)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(file.name, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.files_target, selection.binding.device.displayName), color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                androidx.compose.material3.IconButton(onClick = { selected = null }) {
+                    Icon(TelaIcons.Close, stringResource(R.string.action_close), tint = TextMuted)
+                }
             }
-        }, confirmButton = { TextButton(onClick = { selected = null }) { Text(stringResource(R.string.files_cancel)) } })
+            Text(file.path, color = TextMuted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+            HorizontalDivider(color = app.tela.ui.theme.Line)
+            if (file.directory && file.readable) FileMenuAction(TelaIcons.ChevronRight, stringResource(R.string.files_open_folder)) {
+                selected = null
+                load(file.path)
+            }
+            if (!file.directory && file.readable) FileMenuAction(TelaIcons.ChevronDown, stringResource(R.string.files_download)) {
+                pendingDownload = DownloadSelection(selection.binding, file)
+                selected = null
+                downloadPicker.launch(file.name)
+            }
+            if (directory?.writable == true && !file.directory) FileMenuAction(TelaIcons.Keyboard, stringResource(R.string.files_rename)) {
+                selected = null
+                naming = NameOperation(file)
+            }
+            if (directory?.writable == true) {
+                HorizontalDivider(color = app.tela.ui.theme.Line, modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp))
+                FileMenuAction(TelaIcons.Trash, stringResource(R.string.files_delete), destructive = true) {
+                    selected = null
+                    deleting = selection
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+        }
     }
     naming?.let { operation ->
         var name by remember(operation) { mutableStateOf(operation.file?.name.orEmpty()) }
@@ -524,28 +652,84 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                 val target = binding ?: return@TextButton
                 val path = directory?.path ?: return@TextButton
                 naming = null
-                scope.launch {
+                operationScope.launch {
+                    owner.markBrowserChanged(path)
                     try {
                         if (operation.file == null) container.files.mkdir(target, path, name) else container.files.rename(target, operation.file, name)
-                        if (current(target)) load(path)
-                    } catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) { showFailure(target, failure) }
+                        owner.markBrowserChanged(path)
+                        if (current(target) && sameDirectory(owner.attemptedPath.value, path)) load(path, force = true)
+                    } catch (cancelled: CancellationException) {
+                        owner.markBrowserChanged(path)
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        owner.markBrowserChanged(path)
+                        showFailure(target, failure)
+                    }
                 }
             }) { Text(stringResource(R.string.files_confirm)) } }, dismissButton = { TextButton(onClick = { naming = null }) { Text(stringResource(R.string.files_cancel)) } })
     }
-    deleting?.let { file ->
-        AlertDialog(onDismissRequest = { deleting = null }, title = { Text(stringResource(R.string.files_delete_title, file.name, binding?.device?.displayName.orEmpty())) },
-            text = { Text(stringResource(R.string.files_delete_body)) }, confirmButton = { TextButton(onClick = {
-                val target = binding ?: return@TextButton
-                deleting = null
-                scope.launch {
-                    try {
-                        container.files.remove(target, file)
-                        if (current(target)) currentDirectory.value?.path?.let(::load)
-                    } catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) { showFailure(target, failure) }
+    deleting?.takeIf { current(it.binding) }?.let { selection ->
+        val file = selection.file
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            icon = { Icon(TelaIcons.Trash, null, tint = Danger) },
+            title = { Text(stringResource(if (file.directory) R.string.files_delete_folder_title else R.string.files_delete_title)) },
+            text = {
+                Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().background(app.tela.ui.theme.SurfaceDeep, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(14.dp)) {
+                        Text(file.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.files_target, selection.binding.device.displayName), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                        Text(file.path, color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                    }
+                    Text(stringResource(if (file.directory) R.string.files_delete_folder_body else R.string.files_delete_body), fontSize = 13.sp)
                 }
-            }) { Text(stringResource(R.string.files_delete), color = Danger) } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.files_cancel)) } })
+            },
+            confirmButton = {
+                Button(
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Danger, contentColor = Color.White),
+                    onClick = {
+                        val target = selection.binding
+                        if (!current(target) || !sameDirectory(currentDirectory.value?.path, selection.directory)) {
+                            deleting = null
+                            return@Button
+                        }
+                        deleting = null
+                        operationScope.launch {
+                            owner.markBrowserChanged(selection.directory)
+                            if (file.directory) owner.invalidateDirectory(file.path, descendants = true)
+                            try {
+                                container.files.remove(target, file)
+                                owner.markBrowserChanged(selection.directory)
+                                owner.invalidateDirectory(file.path, descendants = true)
+                                val shown = owner.directory.value
+                                val fallback = fileDirectoryAfterRemoval(shown?.path ?: owner.attemptedPath.value, file, selection.directory)
+                                if (fallback != null) {
+                                    owner.directory.value = null
+                                    owner.attemptedPath.value = fallback
+                                    owner.error.value = null
+                                    owner.needsRefresh = true
+                                    if (current(target)) load(fallback, force = true)
+                                } else if (container.files.matches(target) && shown != null && sameDirectory(shown.path, selection.directory)) {
+                                    owner.directory.value = shown.copy(entries = shown.entries.filterNot { sameDirectory(it.path, file.path) })
+                                    owner.needsRefresh = false
+                                    owner.rememberBrowser()
+                                } else owner.markBrowserChanged(selection.directory)
+                                if (current(target)) scope.launch { snackbar.showSnackbar(resources.getString(R.string.files_deleted, file.name)) }
+                            } catch (cancelled: CancellationException) {
+                                owner.markBrowserChanged(selection.directory)
+                                if (file.directory) owner.invalidateDirectory(file.path, descendants = true)
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                owner.markBrowserChanged(selection.directory)
+                                if (file.directory) owner.invalidateDirectory(file.path, descendants = true)
+                                showFailure(target, failure)
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.files_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.files_cancel)) } },
+        )
     }
     conflict?.takeIf { current(it.binding) }?.let { selection ->
         AlertDialog(onDismissRequest = { conflict = null }, title = { Text(stringResource(R.string.files_conflict_title, selection.name)) },

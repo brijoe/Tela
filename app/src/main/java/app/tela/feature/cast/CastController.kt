@@ -1,16 +1,14 @@
 package app.tela.feature.cast
 
-import android.content.Context
 import android.view.Surface
 import app.tela.core.adb.TvSession
 import app.tela.core.adb.rawExecService
+import app.tela.core.adb.proxyFailureDetails
+import app.tela.core.adb.unwrapProxyFailure
 import app.tela.core.model.CastQuality
 import dadb.AdbStream
 import dadb.AdbStreamOpenException
 import dadb.Dadb
-import dadb.SyncResult
-import java.io.File
-import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -123,8 +121,9 @@ internal class CastController(private val helpers: app.tela.core.data.TvHelpers,
                 throw cancelled
             } catch (error: Throwable) {
                 if (active.get()) {
-                    val cause = failure.get() ?: error
-                    val message = cause.message ?: cause.javaClass.simpleName
+                    val cause = unwrapProxyFailure(failure.get() ?: error)
+                    android.util.Log.e("TelaCast", "TV preview failed", cause)
+                    val message = proxyFailureDetails(cause)
                     withContext(Dispatchers.Main) { if (active.get()) onError(message) }
                 }
             } finally {
@@ -151,7 +150,5 @@ internal class CastController(private val helpers: app.tela.core.data.TvHelpers,
 
     companion object {
         const val VERSION = "5.0.1"
-        const val ASSET = "scrcpy-server-v5.0.1.jar"
-        const val SHA256 = "764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536"
     }
 }

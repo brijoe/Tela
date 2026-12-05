@@ -127,7 +127,7 @@ internal class TvFiles(
         request(connection, helper, "rename", TvFilePaths.path(source.path), target); Unit
     }
 
-    suspend fun remove(binding: TvBinding, file: TvFileEntry) = mutate(binding, context.getString(R.string.files_delete)) { connection, helper ->
+    suspend fun remove(binding: TvBinding, file: TvFileEntry) = mutate(binding, context.getString(R.string.files_task_delete, file.name)) { connection, helper ->
         TvFilePaths.requireSameFile(file, parseEntry(request(connection, helper, "stat", TvFilePaths.path(file.path))))
         request(connection, helper, "remove", TvFilePaths.path(file.path)); Unit
     }

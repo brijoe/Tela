@@ -14,14 +14,9 @@ object RemoteKey {
     const val HOME = 3
     const val MENU = 82
     const val POWER = 26
-    const val SLEEP = 223
-    const val WAKEUP = 224
     const val VOLUME_UP = 24
     const val VOLUME_DOWN = 25
     const val MUTE = 164
-    const val PLAY_PAUSE = 85
-    const val NEXT = 87
-    const val PREVIOUS = 88
 }
 
 internal class TvRepository(
@@ -49,18 +44,6 @@ internal class TvRepository(
         val escaped = value.replace(" ", "%s")
         session.shellBound(binding, "input text '$escaped'")
     }
-
-    suspend fun volumeUp() = key(RemoteKey.VOLUME_UP)
-
-    suspend fun volumeDown() = key(RemoteKey.VOLUME_DOWN)
-
-    suspend fun toggleMute() = key(RemoteKey.MUTE)
-
-    suspend fun power() = key(RemoteKey.POWER)
-
-    suspend fun sleep() = key(RemoteKey.SLEEP)
-
-    suspend fun wake() = key(RemoteKey.WAKEUP)
 
     suspend fun launch(packageName: String, activity: String, binding: app.tela.core.adb.TvBinding = session.binding()) {
         require(packageName.matches(Regex("[A-Za-z0-9_.]+")))
@@ -101,38 +84,6 @@ object AppLabels {
         0xFF6C8CFF.toInt(), 0xFF8A6CFF.toInt(), 0xFF37D6B8.toInt(), 0xFFFF7A6B.toInt(),
         0xFFFFB454.toInt(), 0xFF4FC3F7.toInt(), 0xFF9CCC65.toInt(), 0xFFF06292.toInt(),
     )
-
-    private val known = linkedMapOf(
-        "com.google.android.youtube.tv" to "YouTube",
-        "com.netflix.ninja" to "Netflix",
-        "com.disney.disneyplus" to "Disney+",
-        "com.amazon.amazonvideo.livingroom" to "Prime Video",
-        "com.spotify.tv.android" to "Spotify",
-        "org.xbmc.kodi" to "Kodi",
-        "com.plexapp.android" to "Plex",
-        "tv.emby.embyatv" to "Emby",
-        "org.videolan.vlc" to "VLC",
-        "com.bilibili.app.tv" to "哔哩哔哩",
-        "tv.danmaku.bili" to "哔哩哔哩",
-        "com.gitvdemo.video" to "爱奇艺",
-        "com.ktcp.video" to "腾讯视频",
-        "com.ktcp.tvvideo" to "腾讯视频",
-        "com.hunantv.license" to "芒果 TV",
-        "com.tudou.tudou" to "优酷",
-        "com.youku.phone" to "优酷",
-        "com.dangbei.tvlauncher" to "当贝市场",
-        "com.android.vending" to "Google Play",
-        "com.google.android.leanbacklauncher" to "主屏幕",
-        "com.android.tv.settings" to "设置",
-    )
-
-    fun labelFor(packageName: String): String {
-        known[packageName]?.let { return it }
-        known.entries.firstOrNull { packageName.startsWith(it.key) }?.let { return it.value }
-        val tail = packageName.split('.').lastOrNull { it.isNotBlank() } ?: packageName
-        return tail.replace('_', ' ').replace('-', ' ')
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-    }
 
     fun initialOf(label: String): String {
         val first = label.trim().firstOrNull() ?: return "?"

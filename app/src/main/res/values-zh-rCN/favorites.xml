@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="apps_switch_tv">切换电视</string>
-    <string name="apps_no_current_tv">尚未连接电视</string>
     <string name="apps_favorite_shortcuts">收藏应用</string>
     <string name="apps_filter_favorites">收藏</string>
     <string name="apps_favorites_empty">这台电视暂无收藏应用，长按应用即可添加。</string>
     <string name="apps_add_favorite">收藏到当前电视</string>
     <string name="apps_remove_favorite">取消收藏</string>
     <string name="apps_target_confirmation">目标电视：%1$s</string>
-    <string name="apps_device_changed">目标电视已变化，请为当前电视重新选择 APK。</string>
     <string name="apps_uninstall_unconfirmed">电视未确认卸载成功。</string>
-    <string name="apps_apk_open_failed">无法打开所选 APK。</string>
-    <string name="apps_apk_too_large">APK 超过 512 MB 限制。</string>
-    <string name="apps_apk_invalid">所选文件不是有效 APK。</string>
 </resources>

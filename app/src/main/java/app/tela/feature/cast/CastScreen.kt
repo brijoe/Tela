@@ -173,7 +173,7 @@ internal class CastViewModel(private val container: AppContainer) : ViewModel() 
             if (controller === candidate) {
                 controller = null
                 candidate.stop()
-                _ui.update { it.copy(phase = PreviewPhase.INTERRUPTED, error = error.message ?: error.javaClass.simpleName) }
+                _ui.update { it.copy(phase = PreviewPhase.INTERRUPTED, error = app.tela.core.adb.proxyFailureDetails(error)) }
             }
         }
     }

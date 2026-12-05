@@ -34,6 +34,36 @@ class FileBrowserSessionTest {
         session.interruptedBeforeResult(false)
         assertTrue(session.beginInitialRead())
     }
+    @Test fun `directory result started before a mutation cannot overwrite confirmed contents`() {
+        val session = FileBrowserSession()
+        val oldRead = session.captureReadVersion()
+        session.contentChanged()
+        assertFalse(session.acceptsReadResult(oldRead))
+        assertTrue(session.acceptsReadResult(session.captureReadVersion()))
+    }
+    @Test fun `mutation acknowledgement invalidates reads started while the operation was running`() {
+        val session = FileBrowserSession()
+        session.contentChanged()
+        val duringMutation = session.captureReadVersion()
+        session.contentChanged()
+        assertFalse(session.acceptsReadResult(duringMutation))
+        val afterAcknowledgement = session.captureReadVersion()
+        assertTrue(session.acceptsReadResult(afterAcknowledgement))
+    }
+    @Test fun `cached navigation and page return alone do not invalidate directory reads`() {
+        val session = FileBrowserSession(restoredFromMemory = true)
+        val read = session.captureReadVersion()
+        repeat(5) { session.interruptedBeforeResult(true); assertFalse(session.beginInitialRead()) }
+        assertTrue(session.acceptsReadResult(read))
+    }
+    @Test fun `a second concurrent mutation still rejects results captured after the first`() {
+        val session = FileBrowserSession()
+        session.contentChanged()
+        val firstAcknowledgedRead = session.captureReadVersion()
+        session.contentChanged()
+        assertFalse(session.acceptsReadResult(firstAcknowledgedRead))
+    }
+
     @Test fun `new device session does not reuse previous read gate`() {
         val old = FileBrowserSession()
         old.beginInitialRead()
