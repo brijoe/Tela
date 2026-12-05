@@ -44,6 +44,25 @@ def check_asset(repo, tag, remote, path):
                 raise RuntimeError("Existing release asset could not be verified: " + path.name)
 
 
+def find_release(endpoint, tag):
+    # The by-tag REST endpoint returns published releases only. Drafts must be
+    # found through the authenticated release list and then addressed by ID.
+    published = api(endpoint + "/tags/" + quote(tag, safe=""), allow_missing=True)
+    if published is not None:
+        return published
+    found = []
+    for page in range(1, 11):
+        batch = api(endpoint + "?per_page=100&page=" + str(page))
+        if not isinstance(batch, list):
+            raise RuntimeError("Unexpected release-list response")
+        found.extend(item for item in batch if item.get("tag_name") == tag)
+        if len(found) > 1:
+            raise RuntimeError("Multiple releases use the requested tag; inspect them before publishing")
+        if len(batch) < 100:
+            return found[0] if found else None
+    raise RuntimeError("Release lookup exceeded its safe pagination limit")
+
+
 def verify_tag(repo, tag, commit, required=False):
     reference = api("repos/" + repo + "/git/ref/tags/" + quote(tag, safe=""), allow_missing=True)
     if reference is None:
@@ -102,7 +121,7 @@ def main():
             + "- 签名证书 SHA-256：`" + expected_certificate + "`\n\n" + marker + "\n")
     endpoint = "repos/" + args.repo + "/releases"
     verify_tag(args.repo, args.tag, args.commit)
-    release = api(endpoint + "/tags/" + quote(args.tag, safe=""), allow_missing=True)
+    release = find_release(endpoint, args.tag)
     if release is None:
         # A failed POST may have succeeded remotely. There is no automatic POST
         # retry: a rerun first reads the existing version and verifies its assets.
@@ -123,7 +142,7 @@ def main():
             gh("release", "upload", args.tag, str(path), "--repo", args.repo)
         else:
             raise SystemExit("A published release is missing an asset; it will not be modified")
-    release = api(endpoint + "/tags/" + quote(args.tag, safe=""))
+    release = api(endpoint + "/" + str(release["id"]))
     remote = {item["name"]: item for item in release.get("assets", [])}
     if set(remote) != expected_names:
         raise SystemExit("Release asset set differs from the three verified public files")
@@ -137,7 +156,7 @@ def main():
         # are never available here; public release data has already been checked.
         gh("api", endpoint + "/" + str(release["id"]), "--method", "PATCH", "--input", "-",
            payload=json.dumps({"draft": False, "prerelease": True, "make_latest": "false"}))
-        release = api(endpoint + "/tags/" + quote(args.tag, safe=""))
+        release = api(endpoint + "/" + str(release["id"]))
         if release.get("draft"):
             raise SystemExit("Publication is not confirmed")
     verify_tag(args.repo, args.tag, args.commit, required=not release.get("draft"))

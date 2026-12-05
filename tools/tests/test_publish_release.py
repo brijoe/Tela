@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 SCRIPT = Path(__file__).resolve().parents[1] / "publish-release.py"
 SPEC = importlib.util.spec_from_file_location("publish_release", SCRIPT)
@@ -35,6 +35,7 @@ class FakeGitHub:
         self.tag_reads = 0
         self.calls = []
         self.fail_create = False
+        self.release_pages = None
 
     def __call__(self, *arguments, payload=None, allow_missing=False):
         self.calls.append((arguments, payload))
@@ -69,6 +70,22 @@ class FakeGitHub:
         if endpoint == "repos/" + REPO + "/git/tags/" + "c" * 40:
             return json.dumps({"object": {"type": "commit", "sha": self.tag_commit}})
         if endpoint == ENDPOINT + "/tags/" + TAG:
+            # GitHub's by-tag endpoint does not return an unpublished draft,
+            # even when the authenticated account can list/read that draft.
+            if self.release is None or self.release.get("draft"):
+                if allow_missing:
+                    return None
+                raise RuntimeError("HTTP 404")
+            return json.dumps(self.release)
+        list_path, _, query = endpoint.partition("?")
+        if list_path == ENDPOINT and method == "GET":
+            page = int(parse_qs(query).get("page", ["1"])[0])
+            if self.release_pages is not None:
+                releases = self.release_pages.get(page, [])
+            else:
+                releases = [self.release] if page == 1 and self.release is not None else []
+            return json.dumps(releases)
+        if endpoint == ENDPOINT + "/42" and method == "GET":
             if self.release is None:
                 if allow_missing:
                     return None
@@ -226,6 +243,37 @@ class PublishReleaseTest(unittest.TestCase):
         self.assertEqual([], github.publishes())
         self.assertTrue(github.release["draft"])
         self.assertFalse(any("--clobber" in args for args, _ in github.calls))
+        upload_positions = [index for index, (args, _) in enumerate(github.calls) if args[:2] == ("release", "upload")]
+        confirmation_positions = [index for index, (args, _) in enumerate(github.calls) if args[:2] == ("api", ENDPOINT + "/42") and "PATCH" not in args]
+        self.assertTrue(any(index > max(upload_positions) for index in confirmation_positions), "Uploaded draft assets must be confirmed by release ID")
+
+    def test_existing_draft_is_found_by_list_and_reused_without_another_post(self):
+        github = FakeGitHub(self.files, self.release())
+        self.assertIsNone(github("api", ENDPOINT + "/tags/" + TAG, allow_missing=True))
+        self.run_publish(github)
+        self.assertEqual([], github.creates())
+        self.assertEqual([], github.mutations())
+        self.assertTrue(any(args[0] == "api" and args[1].startswith(ENDPOINT + "?per_page=100&page=") for args, _ in github.calls))
+        self.assertTrue(any(args[:2] == ("api", ENDPOINT + "/42") for args, _ in github.calls))
+        self.assertIsNone(github.tag_commit, "Preparing an unpublished draft must not require an existing tag")
+
+    def test_draft_on_a_later_list_page_is_reused_without_duplicate_creation(self):
+        github = FakeGitHub(self.files, self.release())
+        unrelated = [{"id": 100 + index, "tag_name": "v9.0." + str(index), "draft": True} for index in range(100)]
+        github.release_pages = {1: unrelated, 2: [github.release]}
+        self.run_publish(github)
+        self.assertEqual([], github.creates())
+        self.assertEqual([], github.mutations())
+        self.assertTrue(any(args[0] == "api" and "per_page=100&page=2" in args[1] for args, _ in github.calls))
+
+    def test_multiple_listed_drafts_for_one_tag_are_rejected_without_mutation(self):
+        github = FakeGitHub(self.files, self.release())
+        duplicate = self.release()
+        duplicate["id"] = 43
+        github.release_pages = {1: [github.release, duplicate]}
+        with self.assertRaises((SystemExit, RuntimeError)):
+            self.run_publish(github, publish=True)
+        self.assertEqual([], github.mutations())
 
     def test_create_unknown_outcome_is_not_automatically_retried(self):
         github = FakeGitHub(self.files)
