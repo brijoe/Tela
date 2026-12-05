@@ -1,8 +1,8 @@
 package app.tela.feature.ir
 
 /**
- * 小米电视红外码（来自开源 IR 码库 Flipper-IRDB 的 Xiaomi_TV.ir，单帧原始波形，38kHz）。
- * 每帧 = 引导对 + 11 个位对 + 帧尾间隔，直接交给 ConsumerIrManager 重放。
+ * 小米红外38kHz单帧码，来源为Flipper-IRDB；具体抓取与修正依据见docs/IR_CODES.md。
+ * 每帧包含引导对、10个四值脉冲距离符号、结束脉冲和帧间隔。
  */
 object XiaomiIrCodes {
 
@@ -11,9 +11,11 @@ object XiaomiIrCodes {
         589, 586, 1472, 586, 1472, 585, 10765
     )
 
+    // Independent MiBox1 capture, third complete frame; symbol signature 0x86086.
+    // The TV entry incorrectly duplicated OK (0x860d3) under its Home label.
     val HOME = intArrayOf(
-        987, 605, 587, 1177, 587, 587, 588, 883, 587, 1177, 586, 589, 587, 589, 587, 1470, 587, 883,
-        587, 589, 587, 1471, 586, 12529
+        1066, 519, 641, 1128, 642, 520, 642, 811, 642, 1128, 642, 521,
+        641, 521, 641, 1128, 642, 520, 642, 811, 642, 1128, 642, 13046
     )
 
     val MENU = intArrayOf(
@@ -60,4 +62,17 @@ object XiaomiIrCodes {
         990, 603, 589, 1175, 589, 587, 588, 882, 587, 1175, 588, 588, 588, 589, 586, 1470, 587, 1471,
         587, 588, 588, 881, 588, 12528
     )
+    fun pattern(key: IrKey): IntArray = when (key) {
+        IrKey.POWER -> POWER
+        IrKey.HOME -> HOME
+        IrKey.MENU -> MENU
+        IrKey.OK -> OK
+        IrKey.UP -> UP
+        IrKey.DOWN -> DOWN
+        IrKey.LEFT -> LEFT
+        IrKey.RIGHT -> RIGHT
+        IrKey.BACK -> BACK
+        IrKey.VOLUME_UP -> VOLUME_UP
+        IrKey.VOLUME_DOWN -> VOLUME_DOWN
+    }.copyOf()
 }

@@ -21,19 +21,7 @@ class IrController(context: Context) {
     fun send(key: IrKey): Boolean {
         val ir = manager ?: return false
         if (!hasEmitter) return false
-        val frame = when (key) {
-            IrKey.POWER -> XiaomiIrCodes.POWER
-            IrKey.HOME -> XiaomiIrCodes.HOME
-            IrKey.MENU -> XiaomiIrCodes.MENU
-            IrKey.OK -> XiaomiIrCodes.OK
-            IrKey.UP -> XiaomiIrCodes.UP
-            IrKey.DOWN -> XiaomiIrCodes.DOWN
-            IrKey.LEFT -> XiaomiIrCodes.LEFT
-            IrKey.RIGHT -> XiaomiIrCodes.RIGHT
-            IrKey.BACK -> XiaomiIrCodes.BACK
-            IrKey.VOLUME_UP -> XiaomiIrCodes.VOLUME_UP
-            IrKey.VOLUME_DOWN -> XiaomiIrCodes.VOLUME_DOWN
-        }
+        val frame = XiaomiIrCodes.pattern(key)
         val ranges = runCatching { ir.carrierFrequencies }.getOrNull()
         if (ranges != null && ranges.none { 38_000 in it.minFrequency..it.maxFrequency }) return false
         return runCatching {

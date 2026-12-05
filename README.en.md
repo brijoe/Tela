@@ -6,7 +6,7 @@
 
 Tela (视控) is an Android phone remote and management app for compatible Android TVs, built with Kotlin and Jetpack Compose.
 
-**Status:** `1.4.0-rc12` — a release candidate, not a stable production release.
+**Status:** `0.0.1` (`versionCode = 1`) — an initial testing version; compatibility is still being validated.
 
 ## Interface
 

@@ -422,6 +422,8 @@ Apache License 2.0
 
 Xiaomi IR signal data: Flipper-IRDB contributors
 https://github.com/Lucaslhm/Flipper-IRDB/blob/main/TVs/Xiaomi/Xiaomi_TV.ir
+Home-key correction from an independent repeated capture:
+https://github.com/Lucaslhm/Flipper-IRDB/blob/d126fb1b6f1e114c52b4a8c19839ea65e3a9c24d/Streaming_Devices/Xiaomi/Xiaomi_MiBox1.ir
 CC0 1.0 Universal, repository license: https://github.com/Lucaslhm/Flipper-IRDB/blob/main/LICENSE
 
 

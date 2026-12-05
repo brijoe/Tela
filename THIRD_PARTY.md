@@ -31,6 +31,8 @@ The relocated protobuf dependency included through DataStore has its BSD-3-Claus
 
 - Database: https://github.com/Lucaslhm/Flipper-IRDB
 - Signal source: https://github.com/Lucaslhm/Flipper-IRDB/blob/main/TVs/Xiaomi/Xiaomi_TV.ir
+- Independent Home-key capture: https://github.com/Lucaslhm/Flipper-IRDB/blob/d126fb1b6f1e114c52b4a8c19839ea65e3a9c24d/Streaming_Devices/Xiaomi/Xiaomi_MiBox1.ir
+- Correction and validation scope: [IR_CODES.md](docs/IR_CODES.md)
 - Repository license: https://github.com/Lucaslhm/Flipper-IRDB/blob/main/LICENSE
 - Local implementation: `app/src/main/java/app/tela/feature/ir/XiaomiIrCodes.kt`
 

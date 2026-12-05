@@ -87,7 +87,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     val versionName: String = runCatching {
         container.appContext.packageManager.getPackageInfo(container.appContext.packageName, 0).versionName
-    }.getOrNull() ?: "1.0.0"
+    }.getOrNull() ?: "—"
 
     fun setLanguage(tag: String) {
         viewModelScope.launch {
