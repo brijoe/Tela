@@ -20,7 +20,7 @@ Control transport health is separate from the selected/authenticated logical ses
 
 ## Test evidence / 验证
 
-Seven added tests exercise the actual session class through a fake transport factory: retained Connected object and binding, restored commands, dial/handshake failure, identity mismatch, user disconnect racing with recovery, healthy probes and cancellation cleanup. Platform I/O is injected through `TvTransportFactory`, without an Android Activity or mocked page behavior.
+Eight added tests exercise the actual session class through a fake transport factory: retained Connected object and binding, restored commands, dial/handshake failure, identity mismatch, user disconnect racing with recovery, healthy probes, cancellation cleanup, and a live page-state observer which must never receive transient Idle/Connecting emissions. Platform I/O is injected through `TvTransportFactory`, without an Android Activity or mocked page behavior.
 
 A separate authorized diagnostic connection to a MiTV-ANSP0 was deliberately closed and repaired with the compiled app session code. Recovery plus a successful probe took 246ms, retained the exact Connected object and binding key, and requested no app catalog. This did not close the phone's own connection or operate the TV's UI.
 

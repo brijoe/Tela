@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -122,6 +124,33 @@ class ControlRecoveryTest {
         assertEquals(fixture.binding.key, fixture.session.binding().key)
         assertEquals("Living room", fixture.session.device.value?.alias)
         assertTrue(fixture.session.matches(fixture.binding))
+    }
+
+    @Test(timeout = 8_000)
+    fun `page observer never receives transient connection navigation during recovery`() = runBlocking {
+        withTimeout(5_000) {
+            val fixture = connected()
+            val observed = CopyOnWriteArrayList<ConnState>()
+            val observer = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                fixture.session.state.collect { observed += it }
+            }
+            try {
+                fixture.old.close()
+                fixture.transport.enqueue(FakeDadb("fresh-control", beforeReply = {
+                    assertSame(fixture.state, fixture.session.state.value)
+                    assertEquals(fixture.binding.key, fixture.session.binding().key)
+                }))
+                fixture.session.repairControl(fixture.binding).getOrThrow()
+                fixture.transport.failNext("Subsequent recovery unavailable")
+                assertTrue(fixture.session.repairControl(fixture.binding).isFailure)
+                assertPageSessionUnchanged(fixture)
+                assertEquals("No idle, connecting or replacement state may flash to the UI", 1, observed.size)
+                assertSame(fixture.state, observed.single())
+            } finally {
+                observer.cancelAndJoin()
+                fixture.session.disconnect()
+            }
+        }
     }
 
     @Test(timeout = 8_000)
