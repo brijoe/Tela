@@ -1,4 +1,4 @@
-<img src="docs/images/tela-icon.svg" width="88" height="88" alt="视控应用图标" />
+<img src="docs/images/tela-icon.svg" width="88" height="88" alt="视控应用图标：深蓝主题的立体电视与遥控器" />
 
 # 视控 · Tela
 
@@ -7,6 +7,8 @@
 视控（Tela）把 Android 手机变成电视的可视遥控器与管理工具。基于 **Kotlin + Jetpack Compose**，将电视画面、遥控按键、应用、文件和设备信息放在一个 App 中。
 
 **当前版本：`0.0.1`（versionCode = 1），初始测试版本，兼容性仍在验证。**
+
+应用图标采用与深色界面一致的「电视＋遥控器」造型，以深蓝、蓝紫和银白表现层次，薄荷绿点缀指示灯；同时提供 Android 自适应图标与 Android 13+ 单色图标。设计资源和验证范围见 [图标说明](design/README.md)。
 
 ## 界面效果
 

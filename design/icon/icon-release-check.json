@@ -1,0 +1,16 @@
+{
+  "artifact": "视控-0.0.1-new-icon-test-signed.apk",
+  "package": "app.tela",
+  "version_name": "0.0.1",
+  "version_code": 1,
+  "release_not_debuggable": true,
+  "signature_v2_v3_verified": true,
+  "same_signer_as_previous_test_apk": true,
+  "dex_identical_to_previous_test_apk": false,
+  "icon_binary_changed": true,
+  "packaged_icon_and_gradients_checked": true,
+  "stored_entries_aligned": 246,
+  "size_bytes": 12246835,
+  "sha256": "3355e418057c4f6a19e24c07475b8bc746d133ca49d5737f68c4b500655faa33",
+  "device_installation_tested": false
+}

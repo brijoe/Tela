@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="820" viewBox="0 0 760 820" role="img" aria-label="视控图标设计对比：旧版与新版，以及圆形、小尺寸和单色示意">
+  <defs>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="92" y2="108"><stop stop-color="#617EFC"/><stop offset="1" stop-color="#3C4ED7"/></linearGradient>
+    <radialGradient id="oldbg" gradientUnits="userSpaceOnUse" cx="30" cy="8" r="118"><stop stop-color="#2A4489"/><stop offset=".5" stop-color="#101A33"/><stop offset="1" stop-color="#05080E"/></radialGradient>
+    <linearGradient id="oldscreen" gradientUnits="userSpaceOnUse" x1="37.9" y1="29.4" x2="80.4" y2="59.9"><stop stop-color="#93ABFF"/><stop offset=".5" stop-color="#6E7BFF"/><stop offset="1" stop-color="#6A57FF"/></linearGradient>
+    <linearGradient id="oldpad" gradientUnits="userSpaceOnUse" x1="29" y1="56" x2="56" y2="82"><stop stop-color="#52E8C9"/><stop offset="1" stop-color="#12B097"/></linearGradient>
+    <clipPath id="round"><circle cx="54" cy="54" r="54"/></clipPath>
+    <clipPath id="square"><rect width="108" height="108" rx="25"/></clipPath>
+    <g id="tv" fill="currentColor">
+      <path fill-rule="evenodd" d="M35 31H73A9 9 0 0 1 82 40V60A9 9 0 0 1 73 69H35A9 9 0 0 1 26 60V40A9 9 0 0 1 35 31Z M35 35A5 5 0 0 0 30 40V60A5 5 0 0 0 35 65H73A5 5 0 0 0 78 60V40A5 5 0 0 0 73 35Z"/>
+      <path d="M52 69H56V74H52Z M47 74H61A2 2 0 0 1 61 78H47A2 2 0 0 1 47 74Z"/>
+      <circle cx="54" cy="50" r="3.2"/>
+    </g>
+    <g id="pad"><path d="M49.351 40.031A11 11 0 0 1 58.649 40.031 M63.969 45.351A11 11 0 0 1 63.969 54.649 M58.649 59.969A11 11 0 0 1 49.351 59.969 M44.031 54.649A11 11 0 0 1 44.031 45.351" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></g>
+    <g id="new"><rect width="108" height="108" fill="url(#blue)"/><use href="#tv" color="#FFF"/><use href="#pad" color="#A4FFE2"/></g>
+    <g id="old"><rect width="108" height="108" fill="url(#oldbg)"/><path d="M47.3 29.4H71A9.4 9.4 0 0 1 80.4 38.8V50.5A9.4 9.4 0 0 1 71 59.9H47.3A9.4 9.4 0 0 1 37.9 50.5V38.8A9.4 9.4 0 0 1 47.3 29.4Z" fill="url(#oldscreen)"/><path d="M51.5 35.3L68.5 44.7L51.5 54Z" fill="#080E1A" opacity=".88"/><path d="M42.1 55.3A13.2 13.2 0 1 0 42.1 81.7A13.2 13.2 0 1 0 42.1 55.3Z M42.1 63A5.5 5.5 0 1 0 42.1 74A5.5 5.5 0 1 0 42.1 63Z" fill="url(#oldpad)" fill-rule="evenodd"/></g>
+  </defs>
+  <rect width="760" height="820" fill="#F3F5FA"/>
+  <g font-family="sans-serif" fill="#17223A">
+    <text x="40" y="56" font-size="30" font-weight="700">视控 · 图标重设计</text>
+    <text x="40" y="88" font-size="17" fill="#66718A">把电视和遥控收进一个符号</text>
+    <rect x="32" y="116" width="336" height="366" rx="24" fill="#FFFFFF"/>
+    <rect x="392" y="116" width="336" height="366" rx="24" fill="#FFFFFF"/>
+    <g transform="translate(92 148) scale(2)"><g clip-path="url(#square)"><use href="#old"/></g></g>
+    <g transform="translate(452 148) scale(2)"><g clip-path="url(#square)"><use href="#new"/></g></g>
+    <text x="200" y="405" font-size="23" font-weight="700" text-anchor="middle">旧版</text>
+    <text x="200" y="441" font-size="17" fill="#66718A" text-anchor="middle">播放屏幕 + 独立圆环</text>
+    <text x="560" y="405" font-size="23" font-weight="700" text-anchor="middle">新版</text>
+    <text x="560" y="441" font-size="17" fill="#66718A" text-anchor="middle">电视轮廓 + 四向遥控</text>
+    <text x="40" y="531" font-size="21" font-weight="700">不同桌面效果</text>
+    <g transform="translate(64 558) scale(1.12)"><g clip-path="url(#round)"><use href="#new"/></g></g>
+    <text x="124" y="715" font-size="17" text-anchor="middle">圆形</text>
+    <g transform="translate(254 582) scale(.666667)"><g clip-path="url(#square)"><use href="#new"/></g></g>
+    <g transform="translate(346 594) scale(.444444)"><g clip-path="url(#square)"><use href="#new"/></g></g>
+    <text x="320" y="715" font-size="17" text-anchor="middle">72 / 48 px</text>
+    <g transform="translate(473 558) scale(1.12)"><rect width="108" height="108" rx="25" fill="#DDE4FC"/><use href="#tv" color="#334B94"/><use href="#pad" color="#334B94"/></g>
+    <text x="534" y="715" font-size="17" text-anchor="middle">主题单色</text>
+    <text x="40" y="775" font-size="16" fill="#66718A">矢量设计示意 · 非手机桌面截图 · 实际遮罩和主题色由桌面决定</text>
+  </g>
+</svg>

@@ -1,4 +1,4 @@
-<img src="docs/images/tela-icon.svg" width="88" height="88" alt="Tela app icon" />
+<img src="docs/images/tela-icon.svg" width="88" height="88" alt="Tela app icon: a dimensional TV and remote in dark blue" />
 
 # Tela · 视控
 
@@ -7,6 +7,8 @@
 Tela (视控) is an Android phone remote and management app for compatible Android TVs, built with Kotlin and Jetpack Compose.
 
 **Status:** `0.0.1` (`versionCode = 1`) — an initial testing version; compatibility is still being validated.
+
+The app icon pairs a dimensional TV and remote with the interface's dark blue, violet, and silver palette, with a mint indicator light. Android adaptive icons and an Android 13+ monochrome variant are included. See the [icon design notes](design/README.md) for assets and validation scope.
 
 ## Interface
 

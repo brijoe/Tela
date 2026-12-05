@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M47.3,29.4 H71 A9.4,9.4 0 0 1 80.4,38.8 V50.5 A9.4,9.4 0 0 1 71,59.9 H47.3 A9.4,9.4 0 0 1 37.9,50.5 V38.8 A9.4,9.4 0 0 1 47.3,29.4 Z M51.5,35.3 L68.5,44.7 L51.5,54 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M42.1,55.3 a13.2,13.2 0 1 0 0,26.4 a13.2,13.2 0 1 0 0,-26.4 Z M42.1,63 a5.5,5.5 0 1 0 0,11 a5.5,5.5 0 1 0 0,-11 Z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Simplified matching silhouette for Android themed icons. -->
+    <group android:rotation="17" android:pivotX="71" android:pivotY="63">
+        <!-- Leave a transparent gap around the foreground remote. -->
+        <clip-path android:fillType="evenOdd"
+            android:pathData="M-200,-200H200V200H-200Z M69.2,47H72.8A7.2,7.2 0 0 1 80,54.2V71.8A7.2,7.2 0 0 1 72.8,79H69.2A7.2,7.2 0 0 1 62,71.8V54.2A7.2,7.2 0 0 1 69.2,47Z" />
+        <group android:rotation="-17" android:pivotX="71" android:pivotY="63">
+            <group android:rotation="-8" android:pivotX="52.5" android:pivotY="51">
+                <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+                    android:pathData="M34,33H71A7,7 0 0 1 78,40V62A7,7 0 0 1 71,69H34A7,7 0 0 1 27,62V40A7,7 0 0 1 34,33Z M34.5,36H70.5A4.5,4.5 0 0 1 75,40.5V59.5A4.5,4.5 0 0 1 70.5,64H34.5A4.5,4.5 0 0 1 30,59.5V40.5A4.5,4.5 0 0 1 34.5,36Z" />
+                <path android:fillColor="#FFFFFF"
+                    android:pathData="M48,67H57L59,73H46Z M45.25,73H59.75A1.25,1.25 0 0 1 59.75,75.5H45.25A1.25,1.25 0 0 1 45.25,73Z" />
+            </group>
+        </group>
+    </group>
+    <group android:rotation="17" android:pivotX="71" android:pivotY="63">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M69.2,48H72.8A6.2,6.2 0 0 1 79,54.2V71.8A6.2,6.2 0 0 1 72.8,78H69.2A6.2,6.2 0 0 1 63,71.8V54.2A6.2,6.2 0 0 1 69.2,48Z M68.7,58.5A2.3,2.3 0 1 0 73.3,58.5A2.3,2.3 0 1 0 68.7,58.5Z M67.65,66.5H68.35A1.15,1.15 0 0 1 68.35,68.8H67.65A1.15,1.15 0 0 1 67.65,66.5Z M73.65,66.5H74.35A1.15,1.15 0 0 1 74.35,68.8H73.65A1.15,1.15 0 0 1 73.65,66.5Z M68.15,72H73.85A1.15,1.15 0 0 1 73.85,74.3H68.15A1.15,1.15 0 0 1 68.15,72Z" />
+    </group>
 </vector>

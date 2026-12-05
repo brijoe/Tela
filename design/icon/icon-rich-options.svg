@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1240" viewBox="0 0 720 1240" role="img" aria-label="视控图标新方案：A深蓝立体遥控，B薄荷屏幕与遥控器，C暖橙几何视字">
+<defs>
+  <linearGradient id="aBg" x2=".8" y2="1"><stop stop-color="#183B79"/><stop offset=".48" stop-color="#111D48"/><stop offset="1" stop-color="#080F2B"/></linearGradient>
+  <radialGradient id="aGlow" cx=".25" cy=".15" r=".9"><stop stop-color="#5E89FF" stop-opacity=".8"/><stop offset="1" stop-color="#2741A2" stop-opacity="0"/></radialGradient>
+  <linearGradient id="aRim" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#E2EDFF"/><stop offset=".25" stop-color="#7B9FFF"/><stop offset=".6" stop-color="#344F9B"/><stop offset="1" stop-color="#97B2FF"/></linearGradient>
+  <linearGradient id="aBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2F58AA"/><stop offset=".4" stop-color="#142A60"/><stop offset="1" stop-color="#0C193F"/></linearGradient>
+  <linearGradient id="aRing" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#BBFFE9"/><stop offset=".45" stop-color="#70EACF"/><stop offset="1" stop-color="#24A5B5"/></linearGradient>
+  <linearGradient id="aKey" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8CB5FF"/><stop offset="1" stop-color="#375CA7"/></linearGradient>
+  <linearGradient id="bBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ECFFF9"/><stop offset=".5" stop-color="#BDEEDC"/><stop offset="1" stop-color="#75CFBF"/></linearGradient>
+  <linearGradient id="bFrame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF"/><stop offset=".6" stop-color="#EFF7FF"/><stop offset="1" stop-color="#B4CDDF"/></linearGradient>
+  <linearGradient id="bScreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#345FBC"/><stop offset=".5" stop-color="#1C3679"/><stop offset="1" stop-color="#101D43"/></linearGradient>
+  <linearGradient id="bRemote" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#AFFFE0"/><stop offset=".5" stop-color="#4BE2BC"/><stop offset="1" stop-color="#12A493"/></linearGradient>
+  <linearGradient id="cBg" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#FFBB76"/><stop offset=".35" stop-color="#FF875C"/><stop offset=".72" stop-color="#F05A58"/><stop offset="1" stop-color="#C93C62"/></linearGradient>
+  <linearGradient id="cLetter" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFF4"/><stop offset="1" stop-color="#FFE1BA"/></linearGradient>
+  <radialGradient id="cLight" cx=".2" cy=".1" r=".9"><stop stop-color="#FFF3C8" stop-opacity=".65"/><stop offset="1" stop-color="#FFBC72" stop-opacity="0"/></radialGradient>
+  <clipPath id="tile"><rect width="160" height="160" rx="37"/></clipPath>
+  <clipPath id="circle"><circle cx="80" cy="80" r="80"/></clipPath>
+  <clipPath id="bDisplay"><rect x="29" y="37" width="95" height="61" rx="9"/></clipPath>
+  <g id="character" fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37 44L44 51 M28 62H51L30 85 M40 77V115 M49 83L56 90 M69 85V48H113V85 M91 61V81Q91 102 69 114 M98 91V107Q98 114 105 114H115Q121 114 121 104"/>
+  </g>
+  <g id="A">
+    <rect width="160" height="160" fill="url(#aBg)"/>
+    <rect width="160" height="160" fill="url(#aGlow)"/>
+    <path d="M-12 135L120-8H155L9 160H-12Z" fill="#759CFF" opacity=".055"/>
+    <circle cx="137" cy="135" r="46" fill="#6D5DF0" opacity=".10"/>
+    <g transform="rotate(-24 80 82)">
+      <rect x="52" y="30" width="58" height="112" rx="22" fill="#020919" opacity=".22" transform="translate(2 5)"/>
+      <rect x="52" y="28" width="56" height="110" rx="21" fill="url(#aRim)"/>
+      <rect x="54" y="29.5" width="52" height="105" rx="19" fill="url(#aBody)"/>
+      <path d="M61 52V48Q61 36 73 36H83" fill="none" stroke="#CFDCFF" stroke-opacity=".22" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="76" y="36" width="8" height="2.5" rx="1.25" fill="#9EFFDB"/>
+      <circle cx="80" cy="65" r="20" fill="#070F2D" opacity=".65"/>
+      <circle cx="80" cy="63" r="19" fill="url(#aRing)"/>
+      <circle cx="80" cy="63" r="10.5" fill="#152B59"/>
+      <circle cx="80" cy="63" r="7.3" fill="url(#aKey)"/>
+      <path d="M78 49L80 47L82 49 M94 61L96 63L94 65 M78 77L80 79L82 77 M66 61L64 63L66 65" fill="none" stroke="#134B65" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="62" y="91" width="15" height="10" rx="5" fill="#4E73B5"/>
+      <rect x="83" y="91" width="15" height="10" rx="5" fill="#4E73B5"/>
+      <path d="M70 94L67 96L70 98 M88 98V95L91 93L94 95V98Z" fill="none" stroke="#D0E1FF" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="63" y="109" width="34" height="11" rx="5.5" fill="#080F2B" opacity=".65"/>
+      <path d="M68 114.5H73 M87 114.5H92 M89.5 112V117" fill="none" stroke="#8FADDF" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="80" cy="127" r="1.5" fill="#95B2EF" opacity=".5"/>
+    </g>
+    <path d="M106 37Q115 41 116 50 M113 26Q130 33 132 49" fill="none" stroke="#A0F9E6" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  </g>
+  <g id="B">
+    <rect width="160" height="160" fill="url(#bBg)"/>
+    <circle cx="27" cy="23" r="77" fill="#FFF" opacity=".17"/>
+    <ellipse cx="82" cy="130" rx="52" ry="9" fill="#176E80" opacity=".13"/>
+    <g transform="rotate(-8 78 76)">
+      <rect x="22" y="33" width="109" height="77" rx="14" fill="#14436A" opacity=".17" transform="translate(1 5)"/>
+      <path d="M68 104H86L90 117H64Z" fill="#B7CFD4"/>
+      <rect x="56" y="115" width="40" height="5" rx="2.5" fill="url(#bFrame)"/>
+      <rect x="22" y="30" width="109" height="77" rx="14" fill="url(#bFrame)"/>
+      <rect x="29" y="37" width="95" height="61" rx="9" fill="url(#bScreen)"/>
+      <g clip-path="url(#bDisplay)">
+        <path d="M19 96Q54 38 85 72Q106 95 133 46V108H19Z" fill="#638EED"/>
+        <path d="M19 107Q48 65 80 86Q109 107 134 69V113H19Z" fill="#82F2D5"/>
+        <path d="M25 110Q74 77 130 98V116H25Z" fill="#309EB9"/>
+        <path d="M26 39H110L30 78Z" fill="#C8E6FF" opacity=".07"/>
+      </g>
+      <circle cx="76" cy="102" r="1.5" fill="#728FA8"/>
+    </g>
+    <g transform="rotate(17 116 110)">
+      <rect x="99" y="75" width="36" height="68" rx="14" fill="#154D63" opacity=".21" transform="translate(2 3)"/>
+      <rect x="97" y="72" width="36" height="68" rx="14" fill="url(#bRemote)"/>
+      <path d="M102 88V85Q102 77 109 77H114" fill="none" stroke="#FFF" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="115" cy="94" r="11" fill="#ECFFF8"/>
+      <circle cx="115" cy="94" r="5.2" fill="#196071"/>
+      <path d="M114 86H116 M123 93V95 M114 102H116 M107 93V95" stroke="#51A59D" stroke-width="1.2" stroke-linecap="round"/>
+      <rect x="105" y="112" width="7" height="5" rx="2.5" fill="#196071" opacity=".72"/>
+      <rect x="118" y="112" width="7" height="5" rx="2.5" fill="#196071" opacity=".72"/>
+      <rect x="106" y="124" width="18" height="5" rx="2.5" fill="#1D9B94" opacity=".65"/>
+    </g>
+  </g>
+  <g id="C">
+    <rect width="160" height="160" fill="url(#cBg)"/>
+    <rect width="160" height="160" fill="url(#cLight)"/>
+    <path d="M-20 140Q73 67 181 85V180H-20Z" fill="#B83167" opacity=".10"/>
+    <path d="M-20 156Q73 83 181 101" fill="none" stroke="#FFD5AD" stroke-opacity=".13" stroke-width="1.5"/>
+    <rect x="17" y="22" width="126" height="116" rx="27" fill="#FFE2B4" opacity=".06" stroke="#FFF2DA" stroke-opacity=".22"/>
+    <use href="#character" stroke="#AF344C" opacity=".24" transform="translate(1.5 3)"/>
+    <use href="#character" stroke="url(#cLetter)"/>
+    <circle cx="125" cy="34" r="3.5" fill="#D6FFE6"/>
+    <circle cx="125" cy="34" r="7" fill="#D6FFE6" opacity=".15"/>
+    <path d="M32 130H52" stroke="#FFF4D9" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+  </g>
+</defs>
+<rect width="720" height="1240" fill="#EEF1F7"/>
+<g font-family="sans-serif" fill="#1B2540">
+  <text x="32" y="53" font-size="31" font-weight="700">视控 · 这次加一点个性</text>
+  <text x="33" y="87" font-size="18" fill="#6B748A">三种方向，先挑气质，再细修图形。</text>
+  <rect x="20" y="113" width="680" height="342" rx="25" fill="#FFF"/>
+  <g transform="translate(44 150) scale(1.6)"><g clip-path="url(#tile)"><use href="#A"/></g></g>
+  <text x="336" y="168" font-size="16" font-weight="700" letter-spacing="2" fill="#526FC8">DIRECTION A</text>
+  <text x="336" y="208" font-size="29" font-weight="700">深蓝 · 立体遥控</text>
+  <text x="336" y="246" font-size="20" fill="#69748C">金属边、玻璃面、薄荷光环</text>
+  <text x="336" y="277" font-size="20" fill="#69748C">突出遥控器本身的精致感</text>
+  <g transform="translate(338 313) scale(.45)"><g clip-path="url(#circle)"><use href="#A"/></g></g>
+  <g transform="translate(431 325) scale(.3)"><g clip-path="url(#tile)"><use href="#A"/></g></g>
+  <text x="336" y="419" font-size="17" fill="#526FC8">偏数码产品 · 质感更强</text>
+  <rect x="20" y="477" width="680" height="342" rx="25" fill="#FFF"/>
+  <g transform="translate(44 514) scale(1.6)"><g clip-path="url(#tile)"><use href="#B"/></g></g>
+  <text x="336" y="532" font-size="16" font-weight="700" letter-spacing="2" fill="#168A79">DIRECTION B</text>
+  <text x="336" y="572" font-size="29" font-weight="700">薄荷 · 掌中电视</text>
+  <text x="336" y="610" font-size="20" fill="#69748C">真实屏幕与小遥控前后叠合</text>
+  <text x="336" y="641" font-size="20" fill="#69748C">更直观，也更轻快</text>
+  <g transform="translate(338 677) scale(.45)"><g clip-path="url(#circle)"><use href="#B"/></g></g>
+  <g transform="translate(431 689) scale(.3)"><g clip-path="url(#tile)"><use href="#B"/></g></g>
+  <text x="336" y="783" font-size="17" fill="#168A79">偏生活工具 · 功能更直观</text>
+  <rect x="20" y="841" width="680" height="342" rx="25" fill="#FFF"/>
+  <g transform="translate(44 878) scale(1.6)"><g clip-path="url(#tile)"><use href="#C"/></g></g>
+  <text x="336" y="896" font-size="16" font-weight="700" letter-spacing="2" fill="#D96948">DIRECTION C</text>
+  <text x="336" y="936" font-size="29" font-weight="700">暖橙 · 视字标</text>
+  <text x="336" y="974" font-size="20" fill="#69748C">专门绘制的几何「视」字</text>
+  <text x="336" y="1005" font-size="20" fill="#69748C">加暖色光感，做品牌记忆点</text>
+  <g transform="translate(338 1041) scale(.45)"><g clip-path="url(#circle)"><use href="#C"/></g></g>
+  <g transform="translate(431 1053) scale(.3)"><g clip-path="url(#tile)"><use href="#C"/></g></g>
+  <text x="336" y="1147" font-size="17" fill="#D96948">偏独立品牌 · 名称更好记</text>
+  <text x="32" y="1218" font-size="16" fill="#7A8499">候选设计稿 · 小图为圆形与小尺寸示意，非实机桌面截图</text>
+</g>
+</svg>
