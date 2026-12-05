@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Tela</string>
+    <string name="app_name">Tela</string>
 
     <!-- common -->
     <string name="action_retry">Retry</string>
@@ -17,7 +17,7 @@
     <string name="action_remove">Remove</string>
 
     <!-- connect -->
-    <string name="brand">TELA · 掌幕</string>
+    <string name="brand">Tela</string>
     <string name="connect_title">Choose your TV</string>
     <string name="connect_subtitle">Phones and TVs on the same Wi-Fi find each other automatically</string>
     <string name="connect_scanning">Searching for TVs on this network…</string>

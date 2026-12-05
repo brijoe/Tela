@@ -1,12 +1,12 @@
 <img src="docs/images/tela-icon.svg" width="88" height="88" alt="Tela app icon" />
 
-# Tela
+# Tela · 视控
 
 [简体中文](README.md) · **English**
 
-An Android phone remote and management app for compatible Android TVs, built with Kotlin and Jetpack Compose.
+Tela (视控) is an Android phone remote and management app for compatible Android TVs, built with Kotlin and Jetpack Compose.
 
-**Status:** `1.4.0-rc11` — a release candidate, not a stable production release.
+**Status:** `1.4.0-rc12` — a release candidate, not a stable production release.
 
 ## Interface
 

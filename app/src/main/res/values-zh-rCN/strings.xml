@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Tela</string>
+    <string name="app_name">视控</string>
 
     <!-- common -->
     <string name="action_retry">重试</string>
@@ -17,7 +17,7 @@
     <string name="action_remove">删除</string>
 
     <!-- connect -->
-    <string name="brand">TELA · 掌 幕</string>
+    <string name="brand">视控 · Tela</string>
     <string name="connect_title">选择你的电视</string>
     <string name="connect_subtitle">手机与电视连在同一个 Wi-Fi，就能自动发现</string>
     <string name="connect_scanning">正在搜索同一网络下的电视…</string>

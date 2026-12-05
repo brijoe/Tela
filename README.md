@@ -1,12 +1,12 @@
-<img src="docs/images/tela-icon.svg" width="88" height="88" alt="Tela 应用图标" />
+<img src="docs/images/tela-icon.svg" width="88" height="88" alt="视控应用图标" />
 
-# Tela · 掌幕
+# 视控 · Tela
 
 **简体中文** · [English](README.en.md)
 
-把 Android 手机变成电视的可视遥控器与管理工具。基于 **Kotlin + Jetpack Compose**，将电视画面、遥控按键、应用、文件和设备信息放在一个 App 中。
+视控（Tela）把 Android 手机变成电视的可视遥控器与管理工具。基于 **Kotlin + Jetpack Compose**，将电视画面、遥控按键、应用、文件和设备信息放在一个 App 中。
 
-**当前版本：`1.4.0-rc11`，仍处于候选测试阶段，尚非稳定正式版。**
+**当前版本：`1.4.0-rc12`，仍处于候选测试阶段，尚非稳定正式版。**
 
 ## 界面效果
 

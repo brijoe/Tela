@@ -15,8 +15,8 @@ android {
         applicationId = "app.tela"
         minSdk = 26
         targetSdk = 37
-        versionCode = 26
-        versionName = "1.4.0-rc11"
+        versionCode = 27
+        versionName = "1.4.0-rc12"
     }
 
     buildFeatures {
