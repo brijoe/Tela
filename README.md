@@ -98,7 +98,7 @@ cd Tela
 ./gradlew :app:assembleRelease
 ```
 
-Release 已开启 R8 代码精简，体积对比与遗留资源清理记录见 [安装包优化说明](docs/APK_SIZE.md)。默认产出未签名 APK。**请使用自己保管的正式证书签名，不要将测试证书版本当作正式公开发行版。** 不同签名通常不能覆盖旧安装，卸载会丢失本机 ADB 身份及部分状态。
+Release 已开启 R8 代码精简，体积对比与遗留资源清理记录见 [安装包优化说明](docs/APK_SIZE.md)。本地默认产出未签名 APK；[GitHub Actions 发布流程](docs/GITHUB_RELEASE.md) 使用仓库 Secrets 中的长期项目密钥签名，并核对公开证书指纹。此前测试签名包与项目正式签名不同，通常不能直接覆盖；卸载会丢失本机 ADB 身份及部分状态。
 
 SDK 路径、ARM64 主机构建和临时助手源码说明见 [构建说明](docs/BUILDING.md)。
 

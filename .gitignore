@@ -28,3 +28,6 @@ validation/**/dex/
 /docs/*RC*.md
 /docs/RELEASE_REVIEW.md
 /docs/VISUAL_REMOTE.md
+/dist/
+__pycache__/
+*.py[cod]

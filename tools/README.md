@@ -41,6 +41,16 @@ Update the corresponding SHA-256 pin after inspecting the rebuilt artifact, then
 
 The scrcpy capture helper is a separate upstream artifact; its source URL, hash and license are listed in [THIRD_PARTY.md](../THIRD_PARTY.md). It is not built from these three files.
 
+## Release automation / 发布自动化
+
+See [GitHub Actions release signing](../docs/GITHUB_RELEASE.md) for setup and operation.
+
+- [sign-release.py](sign-release.py) uses step-scoped Secrets and private temporary files to sign the APK; the mapping backup is encrypted separately.
+- [verify-release-apk.py](verify-release-apk.py) checks the actual signer, version, archive, helper assets and proxy contract before exporting the three public files.
+- [publish-release.py](publish-release.py) verifies the source tag and attachment hashes, refuses unexpected attachments/overwrites, and creates a draft or publishes a prerelease.
+
+Run the isolated publication-boundary tests with `python3 -m unittest discover -s tools/tests -v`; these do not make network requests or read a signing key.
+
 ## Release proxy-contract check / Release 代理契约检查
 
 [check-proxy-throws.py](check-proxy-throws.py) reads `dalvik.annotation.Throws` from real APK DEX files. Use an unshrunk baseline and the minified candidate, with the candidate's R8 mapping to normalize renamed exception types:

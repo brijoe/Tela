@@ -101,7 +101,7 @@ Build the release variant:
 ./gradlew :app:assembleRelease
 ```
 
-Release builds enable R8 code shrinking; see the [APK size and cleanup notes](docs/APK_SIZE.md) for measured results and validation limits. Release signing is not configured in source; the release output is unsigned until you supply your own signing process. A debug/test certificate is not a production publishing identity, and a different certificate generally cannot update an existing test-signed installation in place.
+Release builds enable R8 code shrinking; see the [APK size and cleanup notes](docs/APK_SIZE.md) for measured results and validation limits. Local Gradle output remains unsigned. The [GitHub Actions release workflow](docs/GITHUB_RELEASE.md) signs with the long-term project key stored in repository Secrets and verifies its public certificate fingerprint. Earlier debug/test-signed installations generally cannot be updated in place with this new project signature.
 
 For SDK setup, ARM64 AAPT2 configuration, and rebuilding the bundled helpers, see [Building](docs/BUILDING.md).
 
