@@ -197,7 +197,7 @@ internal fun ConnectScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (ui.scanning && lanGranted) {
+                if (ui.scanning && lanGranted && connectingTo == null) {
                     CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = Accent)
                     Text(stringResource(R.string.connect_scanning), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 } else {

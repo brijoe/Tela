@@ -6,8 +6,12 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +19,12 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,6 +42,8 @@ import app.tela.core.data.TvTextPasteException
 import app.tela.core.data.supportedTvText
 import app.tela.core.model.ConnState
 import app.tela.feature.cast.CastViewModel
+import app.tela.feature.cast.CastControlPlacement
+import app.tela.feature.cast.castControlPlacement
 import app.tela.feature.cast.PreviewPhase
 import app.tela.feature.cast.VideoPreview
 import app.tela.ui.RemoteControlActions
@@ -121,6 +133,7 @@ fun RemoteScreen(
     onOpenSettings: () -> Unit,
     onImmersiveChange: (Boolean) -> Unit,
     onChooseDevice: () -> Unit = {},
+    onOpenIr: () -> Unit = {},
 ) {
     val vm = telaViewModel { RemoteViewModel(container) }
     val preview = telaViewModel { CastViewModel(container) }
@@ -221,48 +234,19 @@ fun RemoteScreen(
             )
             app.tela.ui.HeaderAction(TelaIcons.Settings, stringResource(R.string.tab_settings), onClick = onOpenSettings)
         }
+        if (!fullscreen) RemoteModeToggle(onSelectIr = onOpenIr)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
             val layout = remoteLayout(maxWidth.value, maxHeight.value, previewExpanded, fontScale, fullscreen = fullscreen)
-            if (layout.landscape) {
-                Row(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (previewExpanded) {
-                            VideoPreview(
-                                container, Modifier.width(layout.previewWidth.dp), fullscreen,
-                                onFullscreenToggle = onFullscreenButton,
-                            )
-                        } else {
-                            RemoteControlPad(controls, layout.padDiameter)
-                        }
-                    }
-                    Column(
-                        Modifier.width(layout.controlWidth.dp).fillMaxHeight()
-                            .then(if (layout.fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                            .padding(vertical = 8.dp),
-                        verticalArrangement = Arrangement.SpaceEvenly,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (previewExpanded) RemoteControlPad(controls, layout.padDiameter)
-                        else PreviewEnableCard { enablePreview() }
-                        RemoteNavigationKeys(controls, height = layout.navigationHeight)
-                        RemoteUtilityKeys(controls, rowHeight = layout.utilityRowHeight)
-                    }
-                }
-            } else {
-                Column(
-                    Modifier.fillMaxSize()
-                        .then(if (layout.fits) Modifier else Modifier.verticalScroll(rememberScrollState())),
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth().height(layout.previewHeight.dp).padding(horizontal = 18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (previewExpanded && layout.inlineAvailable) {
+            val placement = castControlPlacement(maxWidth.value, maxHeight.value, layout, previewExpanded, fontScale)
+            // All slots retain their parent and composition; only measurements change.
+            Column(
+                Modifier.fillMaxSize()
+                    .then(if (placement.scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            ) {
+                StableCastControlLayout(placement, Modifier.fillMaxWidth().height(placement.contentHeight.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (previewExpanded && (layout.landscape || layout.inlineAvailable)) {
                             VideoPreview(
                                 container, Modifier.width(layout.previewWidth.dp), fullscreen,
                                 onFullscreenToggle = onFullscreenButton,
@@ -271,23 +255,14 @@ fun RemoteScreen(
                             PreviewEnableCard(
                                 label = if (layout.inlineAvailable) R.string.preview_enable else R.string.preview_compact_fullscreen,
                             ) {
-                                if (!layout.inlineAvailable) {
-                                    fullscreenState = fullscreenState.enter(currentPortrait)
-                                }
+                                if (!layout.inlineAvailable) fullscreenState = fullscreenState.enter(currentPortrait)
                                 enablePreview()
                             }
                         }
                     }
-                    Column(
-                        Modifier.fillMaxWidth().height(layout.controlsHeight.coerceAtLeast(0f).dp)
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.SpaceEvenly,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        RemoteControlPad(controls, layout.padDiameter)
-                        RemoteNavigationKeys(controls, height = layout.navigationHeight)
-                        RemoteUtilityKeys(controls, rowHeight = layout.utilityRowHeight)
-                    }
+                    Box(contentAlignment = Alignment.Center) { RemoteControlPad(controls, layout.padDiameter) }
+                    Box { RemoteNavigationKeys(controls, height = layout.navigationHeight) }
+                    Box { RemoteUtilityKeys(controls, rowHeight = layout.utilityRowHeight) }
                 }
             }
         }
@@ -303,6 +278,66 @@ fun RemoteScreen(
     )
     if (textUi.open) {
         KeyboardDialog(textUi, vm::updateText, vm::dismissText, vm::sendText)
+    }
+}
+
+@Composable
+private fun StableCastControlLayout(
+    placement: CastControlPlacement,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val slots = placement.slots
+        check(measurables.size == slots.size)
+        val children = measurables.mapIndexed { index, measurable ->
+            val slot = slots[index]
+            measurable.measure(Constraints.fixed(slot.width.dp.roundToPx().coerceAtLeast(0), slot.height.dp.roundToPx().coerceAtLeast(0)))
+        }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            children.forEachIndexed { index, child ->
+                val slot = slots[index]
+                child.placeRelative(slot.x.dp.roundToPx(), slot.y.dp.roundToPx())
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoteModeToggle(onSelectIr: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF141C2A))
+            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(14.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(R.string.remote_mode_network),
+            color = Color(0xFFDFE7FF),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0x386C8CFF))
+                .padding(vertical = 8.dp),
+        )
+        Text(
+            stringResource(R.string.ir_title),
+            color = Color(0xFF8190AC),
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onSelectIr)
+                .padding(vertical = 8.dp),
+        )
     }
 }
 
@@ -337,7 +372,6 @@ private fun KeyboardDialog(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !ui.sending,
                     placeholder = { Text(stringResource(R.string.remote_text_hint)) },
-                    supportingText = { Text(stringResource(R.string.text_input_hint)) },
                     isError = ui.value.isNotEmpty() && !valid,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
@@ -346,6 +380,18 @@ private fun KeyboardDialog(
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                         onSend = { if (valid && !ui.sending) onSend(false) },
                     ),
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(R.string.text_input_single_line), color = TextMuted, fontSize = 11.sp)
+                    Text(stringResource(R.string.text_input_counter, ui.value.length, 1024), color = TextMuted, fontSize = 11.sp)
+                }
+                Text(
+                    stringResource(R.string.text_input_hint),
+                    color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 10.dp),
                 )
                 ui.error?.let { Text(it, color = Danger, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
                 ui.notice?.let { Text(it, color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }

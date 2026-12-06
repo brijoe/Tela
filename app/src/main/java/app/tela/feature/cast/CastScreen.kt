@@ -75,6 +75,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -84,7 +86,10 @@ import kotlinx.coroutines.withContext
 internal class CastViewModel(private val container: AppContainer) : ViewModel() {
     private val binding = container.session.binding()
     private var controller: CastController? = null
-    private var attachedSurface: Surface? = null
+    private val surfaces = PreviewSurfaceOwnership<Surface>()
+    private var surfaceWait: Job? = null
+    private var surfaceWaitGeneration = 0L
+    private var captureGeneration = 0L
     private val _ui = MutableStateFlow(CastUi())
     val ui = _ui.asStateFlow()
 
@@ -100,18 +105,18 @@ internal class CastViewModel(private val container: AppContainer) : ViewModel() 
 
     fun enable() {
         if (_ui.value.requested) return
-        _ui.update { it.copy(phase = PreviewPhase.STARTING, error = null) }
+        _ui.update { it.copy(phase = PreviewPhase.STARTING, error = null, recoveringSurface = false) }
         startIfRequested()
     }
 
     fun disable() {
         closeController()
-        _ui.update { it.copy(phase = PreviewPhase.OFF, error = null) }
+        _ui.update { it.copy(phase = PreviewPhase.OFF, error = null, recoveringSurface = false) }
     }
 
     fun retry() {
         closeController()
-        _ui.update { it.copy(phase = PreviewPhase.STARTING, error = null) }
+        _ui.update { it.copy(phase = PreviewPhase.STARTING, error = null, recoveringSurface = false) }
         startIfRequested()
     }
 
@@ -123,32 +128,73 @@ internal class CastViewModel(private val container: AppContainer) : ViewModel() 
         val requested = _ui.value.requested
         closeController()
         _ui.update {
-            it.copy(quality = normalized, phase = if (requested) PreviewPhase.STARTING else it.phase)
+            it.copy(quality = normalized, phase = if (requested) PreviewPhase.STARTING else it.phase, recoveringSurface = false)
         }
         viewModelScope.launch { container.devicePreferences.setQuality(binding.device.id, normalized) }
         if (requested) startIfRequested()
     }
 
-    fun attachSurface(surface: Surface) {
-        if (attachedSurface !== surface) {
-            closeController()
-            attachedSurface = surface
-            _ui.update { it.detached() }
+    fun newRenderer(): Long = surfaces.newRenderer()
+
+    fun attachSurface(renderer: Long, surface: Surface): Boolean {
+        if (!surface.isValid) return false
+        when (surfaces.attach(renderer, surface)) {
+            SurfaceAttachment.IGNORED -> return false
+            SurfaceAttachment.SAME -> Unit // Size/position changes keep the stream and the last rendered buffer.
+            SurfaceAttachment.CHANGED -> {
+                val recovering = controller != null || _ui.value.recoveringSurface
+                closeController()
+                _ui.update { it.detached(recovering) }
+            }
         }
+        startIfRequested()
+        return true
+    }
+
+    fun detachSurface(renderer: Long, surface: Surface) {
+        if (!surfaces.detach(renderer, surface)) return
+        val recovering = controller != null || _ui.value.recoveringSurface
+        closeController()
+        _ui.update { it.detached(recovering) }
+        if (_ui.value.requested) awaitSurface()
+    }
+
+    fun surfaceResized(renderer: Long, surface: Surface, width: Int, height: Int): PreviewBufferProbe? {
+        val revision = surfaces.resized(renderer, surface, width, height) ?: return null
+        if (!_ui.value.requested || !_ui.value.casting || controller == null) return null
+        return PreviewBufferProbe(revision, captureGeneration)
+    }
+
+    fun canProbeSurface(renderer: Long, surface: Surface, probe: PreviewBufferProbe): Boolean =
+        _ui.value.requested && _ui.value.casting && controller != null &&
+            probe.isCurrent(surfaces.revision, captureGeneration) &&
+            surfaces.owns(renderer, surface) && surface.isValid
+
+    fun recoverEmptySurface(renderer: Long, surface: Surface, probe: PreviewBufferProbe) {
+        if (!canProbeSurface(renderer, surface, probe) ||
+            !surfaces.claimEmptyBufferRecovery(renderer, surface, probe.surfaceRevision)) return
+        closeController()
+        _ui.update { it.detached(recoveringSurface = true) }
         startIfRequested()
     }
 
-    fun detachSurface(surface: Surface) {
-        if (attachedSurface !== surface) return
-        attachedSurface = null
+    fun releaseRenderer(renderer: Long) {
+        if (!surfaces.release(renderer)) return
         closeController()
         _ui.update { it.detached() }
     }
 
     private fun startIfRequested() {
-        val surface = attachedSurface ?: return
-        if (!_ui.value.requested || controller != null || !surface.isValid || !container.session.matches(binding)) return
+        if (!_ui.value.requested || controller != null || !container.session.matches(binding)) return
+        val surface = surfaces.surface
+        if (surface == null || !surface.isValid) {
+            awaitSurface()
+            return
+        }
+        cancelSurfaceWait()
+        val renderer = surfaces.renderer
         val candidate = CastController(container.helpers, container.session)
+        captureGeneration++
         controller = candidate
         _ui.update { it.copy(phase = PreviewPhase.STARTING, error = null) }
         try {
@@ -157,15 +203,15 @@ internal class CastViewModel(private val container: AppContainer) : ViewModel() 
                 surface = surface,
                 quality = _ui.value.quality,
                 onFirstFrame = {
-                    if (controller === candidate && attachedSurface === surface && _ui.value.requested) {
-                        _ui.update { it.copy(phase = PreviewPhase.LIVE, error = null) }
+                    if (controller === candidate && surfaces.owns(renderer, surface) && _ui.value.requested) {
+                        _ui.update { it.copy(phase = PreviewPhase.LIVE, error = null, recoveringSurface = false) }
                     }
                 },
                 onError = { error ->
-                    if (controller === candidate && attachedSurface === surface) {
+                    if (controller === candidate && surfaces.owns(renderer, surface)) {
                         controller = null
                         candidate.stop()
-                        _ui.update { it.copy(phase = PreviewPhase.INTERRUPTED, error = error) }
+                        _ui.update { it.copy(phase = PreviewPhase.INTERRUPTED, error = error, recoveringSurface = false) }
                     }
                 },
             )
@@ -173,19 +219,42 @@ internal class CastViewModel(private val container: AppContainer) : ViewModel() 
             if (controller === candidate) {
                 controller = null
                 candidate.stop()
-                _ui.update { it.copy(phase = PreviewPhase.INTERRUPTED, error = app.tela.core.adb.proxyFailureDetails(error)) }
+                _ui.update { it.copy(phase = PreviewPhase.INTERRUPTED, error = app.tela.core.adb.proxyFailureDetails(error), recoveringSurface = false) }
             }
         }
     }
 
+    private fun awaitSurface() {
+        if (surfaceWait?.isActive == true) return
+        val generation = ++surfaceWaitGeneration
+        surfaceWait = viewModelScope.launch {
+            delay(25_000)
+            if (generation == surfaceWaitGeneration && _ui.value.requested && surfaces.surface?.isValid != true && controller == null) {
+                _ui.update { it.copy(
+                    phase = PreviewPhase.INTERRUPTED,
+                    error = container.appContext.getString(R.string.cast_surface_unavailable),
+                    recoveringSurface = false,
+                ) }
+            }
+        }
+    }
+
+    private fun cancelSurfaceWait() {
+        surfaceWaitGeneration++
+        surfaceWait?.cancel()
+        surfaceWait = null
+    }
+
     private fun closeController() {
+        cancelSurfaceWait()
+        captureGeneration++
         val old = controller
         controller = null
         old?.stop()
     }
 
     override fun onCleared() {
-        attachedSurface = null
+        surfaces.close()
         closeController()
     }
 
@@ -212,7 +281,7 @@ internal fun VideoPreview(
     var details by remember { mutableStateOf(false) }
     var boundSurface by remember { mutableStateOf<Surface?>(null) }
     var surfaceView by remember { mutableStateOf<SurfaceView?>(null) }
-    val currentSurface = remember { arrayOfNulls<Surface>(1) }
+    val renderer = remember(vm) { vm.newRenderer() }
 
     DisposableEffect(ui.requested, settings.keepAwake, rootView) {
         val previous = rootView.keepScreenOn
@@ -226,8 +295,8 @@ internal fun VideoPreview(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    DisposableEffect(vm) {
-        onDispose { currentSurface[0]?.let(vm::detachSurface) }
+    DisposableEffect(vm, renderer) {
+        onDispose { vm.releaseRenderer(renderer) }
     }
 
     Column(
@@ -244,37 +313,38 @@ internal fun VideoPreview(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     SurfaceView(ctx).apply {
+                        val outputView = this
                         surfaceView = this
                         holder.addCallback(object : SurfaceHolder.Callback {
                             private var ownedSurface: Surface? = null
 
+                            private fun attach(surface: Surface) {
+                                if (vm.attachSurface(renderer, surface)) {
+                                    ownedSurface = surface
+                                    boundSurface = surface
+                                }
+                            }
+
                             override fun surfaceCreated(holder: SurfaceHolder) {
-                                val surface = holder.surface
-                                ownedSurface = surface
-                                currentSurface[0] = surface
-                                boundSurface = surface
-                                vm.attachSurface(surface)
+                                attach(holder.surface)
                             }
 
                             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
                                 val surface = holder.surface
-                                if (surface.isValid && ownedSurface !== surface) {
-                                    ownedSurface?.let(vm::detachSurface)
-                                    ownedSurface = surface
-                                    currentSurface[0] = surface
-                                    boundSurface = surface
-                                    vm.attachSurface(surface)
-                                }
+                                if (surface.isValid && ownedSurface !== surface) attach(surface)
+                                val probe = vm.surfaceResized(renderer, surface, width, height) ?: return
+                                probeSurfaceBuffer(
+                                    outputView,
+                                    stillCurrent = { vm.canProbeSurface(renderer, surface, probe) },
+                                    onEmpty = { vm.recoverEmptySurface(renderer, surface, probe) },
+                                )
                             }
 
                             override fun surfaceDestroyed(holder: SurfaceHolder) {
                                 val surface = ownedSurface ?: return
-                                vm.detachSurface(surface)
-                                if (currentSurface[0] === surface) {
-                                    currentSurface[0] = null
-                                    boundSurface = null
-                                }
                                 ownedSurface = null
+                                vm.detachSurface(renderer, surface)
+                                if (boundSurface === surface) boundSurface = null
                             }
                         })
                     }
@@ -295,7 +365,7 @@ internal fun VideoPreview(
                         }
                         PreviewPhase.STARTING -> {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                            Text(stringResource(R.string.cast_starting), color = TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                            Text(stringResource(if (ui.recoveringSurface) R.string.cast_restoring_picture else R.string.cast_starting), color = TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                         }
                         PreviewPhase.INTERRUPTED -> {
                             Text(stringResource(R.string.preview_interrupted_title), color = TextPrimary, fontSize = 13.sp)
@@ -329,7 +399,7 @@ internal fun VideoPreview(
                 stringResource(
                     when (ui.phase) {
                         PreviewPhase.OFF -> R.string.preview_off_title
-                        PreviewPhase.STARTING -> R.string.cast_starting
+                        PreviewPhase.STARTING -> if (ui.recoveringSurface) R.string.cast_restoring_picture else R.string.cast_starting
                         PreviewPhase.LIVE -> R.string.preview_label
                         PreviewPhase.INTERRUPTED -> R.string.preview_interrupted_title
                     },
@@ -417,6 +487,23 @@ internal fun VideoPreview(
             confirmButton = { TextButton(onClick = { details = false }) { Text(stringResource(R.string.action_close)) } },
         )
     }
+}
+
+/** One check after a real, live resize. No polling, files, or background sampling. */
+private fun probeSurfaceBuffer(view: SurfaceView, stillCurrent: () -> Boolean, onEmpty: () -> Unit) {
+    view.postDelayed({
+        if (!view.isAttachedToWindow || !stillCurrent()) return@postDelayed
+        val bitmap = runCatching { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return@postDelayed
+        try {
+            PixelCopy.request(view, bitmap, { result ->
+                bitmap.recycle()
+                if (result == PixelCopy.ERROR_SOURCE_NO_DATA && view.isAttachedToWindow && stillCurrent()) onEmpty()
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: Exception) {
+            bitmap.recycle()
+            // Unknown/unsupported copy errors are not evidence of an empty decoder output.
+        }
+    }, 200L)
 }
 
 private fun takeSnapshot(context: Context, view: SurfaceView, scope: CoroutineScope, onDone: (Boolean) -> Unit) {

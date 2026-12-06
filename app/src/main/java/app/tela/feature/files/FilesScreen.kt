@@ -66,6 +66,7 @@ import androidx.lifecycle.viewModelScope
 import app.tela.ui.telaViewModel
 import app.tela.AppContainer
 import app.tela.R
+import app.tela.feature.share.SharedUploadRequest
 import app.tela.core.adb.TvBinding
 import app.tela.core.data.DeviceTaskStatus
 import app.tela.core.data.FileConflict
@@ -189,7 +190,11 @@ private fun FileEntryIcon(directory: Boolean) {
     }
 }
 
-private data class UploadSelection(val binding: TvBinding, val directory: String, val uri: Uri, val name: String)
+private data class UploadSelection(
+    val binding: TvBinding, val directory: String, val uri: Uri, val name: String,
+    val shareId: String? = null,
+    val shareAttempt: Long? = null,
+)
 private data class DownloadSelection(val binding: TvBinding, val file: TvFileEntry)
 private data class NameOperation(val file: TvFileEntry?)
 private data class FileActionSelection(val binding: TvBinding, val file: TvFileEntry, val directory: String)
@@ -212,7 +217,14 @@ private fun FileMenuAction(icon: androidx.compose.ui.graphics.vector.ImageVector
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
+internal fun FilesScreen(
+    container: AppContainer,
+    onBack: () -> Unit,
+    sharedUpload: SharedUploadRequest? = null,
+    onSharedUploadStart: (String) -> Long? = { null },
+    onSharedUploadFinish: (String, Long, Boolean) -> Unit = { _, _, _ -> },
+    onSharedChooseTarget: () -> Unit = {},
+) {
     val connection by container.session.state.collectAsStateWithLifecycle()
     val binding = remember(connection) { runCatching { container.files.binding() }.getOrNull() }
     val resources = LocalResources.current
@@ -231,6 +243,8 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     var pendingUpload by remember { mutableStateOf<Pair<TvBinding, String>?>(null) }
     var conflict by remember { mutableStateOf<UploadSelection?>(null) }
     var replacing by remember { mutableStateOf<UploadSelection?>(null) }
+    var sharedConfirmation by remember(binding?.key, sharedUpload?.id) { mutableStateOf<Pair<SharedUploadRequest, UploadSelection>?>(null) }
+    val currentSharedUpload = rememberUpdatedState(sharedUpload)
     var pendingDownload by remember { mutableStateOf<DownloadSelection?>(null) }
     val tasks by container.tasks.tasks.collectAsStateWithLifecycle()
     var navigationVersion by remember(binding?.key) { mutableStateOf(0) }
@@ -240,12 +254,18 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     val screenActive = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
     var directoryRead by remember(binding?.key) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun finishSharedUpload(selection: UploadSelection, succeeded: Boolean) {
+        val id = selection.shareId ?: return
+        val token = selection.shareAttempt ?: return
+        onSharedUploadFinish(id, token, succeeded)
+    }
     DisposableEffect(Unit) {
         screenActive.set(true)
         onDispose {
             owner.rememberBrowser()
             screenActive.set(false)
             owner.browser.interruptedBeforeResult(owner.directory.value != null || owner.error.value != null)
+            listOfNotNull(conflict, replacing).distinctBy { it.shareId to it.shareAttempt }.forEach { finishSharedUpload(it, false) }
         }
     }
     fun current(target: TvBinding): Boolean = screenActive.get() &&
@@ -308,11 +328,17 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
     fun upload(selection: UploadSelection, policy: FileConflict) {
-        if (!current(selection.binding)) return
-        operationScope.launch {
+        if (!current(selection.binding)) {
+            finishSharedUpload(selection, false)
+            return
+        }
+        operationScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            var succeeded = false
+            var awaitingConflict = false
             owner.markBrowserChanged(selection.directory)
             try {
                 container.files.upload(selection.binding, selection.directory, selection.name, selection.uri, policy)
+                succeeded = true
                 owner.markBrowserChanged(selection.directory)
                 if (sameDirectory(owner.attemptedPath.value, selection.directory) && container.files.matches(selection.binding)) {
                     if (current(selection.binding)) load(selection.directory, force = true) else owner.markBrowserChanged(selection.directory)
@@ -320,10 +346,16 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
             } catch (cancelled: CancellationException) {
                 owner.markBrowserChanged(selection.directory)
                 throw cancelled
-            } catch (_: TvFileConflict) { if (current(selection.binding)) conflict = selection }
-            catch (failure: Exception) {
+            } catch (_: TvFileConflict) {
+                if (current(selection.binding)) {
+                    awaitingConflict = true
+                    conflict = selection
+                }
+            } catch (failure: Exception) {
                 owner.markBrowserChanged(selection.directory)
                 showFailure(selection.binding, failure)
+            } finally {
+                if (!awaitingConflict) finishSharedUpload(selection, succeeded)
             }
         }
     }
@@ -362,6 +394,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     }
 
     LaunchedEffect(binding?.key) {
+        listOfNotNull(conflict, replacing).distinctBy { it.shareId to it.shareAttempt }.forEach { finishSharedUpload(it, false) }
         conflict = null
         replacing = null
         val target = binding ?: return@LaunchedEffect
@@ -432,7 +465,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                 icon = TelaIcons.Plus,
                 description = stringResource(R.string.files_upload),
                 emphasized = true,
-                enabled = !loading && error == null && directory?.writable == true && binding != null,
+                enabled = sharedUpload == null && !loading && error == null && directory?.writable == true && binding != null,
                 onClick = {
                     val target = binding
                     val path = directory?.path
@@ -467,6 +500,34 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                         text = { Text(stringResource(R.string.files_help)) },
                         onClick = { more = false; showHelp = true },
                     )
+                }
+            }
+        }
+        sharedUpload?.let { shared ->
+            TelaCard(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), padding = 10) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(shared.name, color = TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(when {
+                            shared.targetKey != binding?.key -> R.string.share_upload_target_changed
+                            shared.inProgress -> R.string.share_upload_in_progress
+                            activeTasks.isNotEmpty() -> R.string.share_wait_for_tasks
+                            else -> R.string.share_select_folder_hint
+                        }), color = TextMuted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    TextButton(
+                        enabled = !loading && error == null && directory?.writable == true && binding?.key == shared.targetKey && !shared.inProgress && activeTasks.isEmpty(),
+                        onClick = {
+                            val target = binding
+                            val folder = directory?.path
+                            if (target != null && folder != null && current(target) && target.key == shared.targetKey) {
+                                sharedConfirmation = shared to UploadSelection(target, folder, Uri.parse(shared.uri), shared.name, shared.id)
+                            }
+                        },
+                    ) { Text(stringResource(R.string.share_upload_here)) }
+                }
+                if (shared.targetKey != binding?.key) TextButton(onClick = onSharedChooseTarget, enabled = !shared.inProgress) {
+                    Text(stringResource(R.string.share_choose_tv))
                 }
             }
         }
@@ -600,6 +661,33 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         confirmButton = { TextButton(onClick = { showTransfers = false }) { Text(stringResource(R.string.action_close)) } },
     )
 
+    sharedConfirmation?.let { (request, selection) ->
+        AlertDialog(
+            onDismissRequest = { sharedConfirmation = null },
+            title = { Text(stringResource(R.string.share_confirm_upload)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(selection.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.share_target, selection.binding.device.displayName), fontSize = 14.sp)
+                    Text(stringResource(R.string.share_folder, selection.directory), fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    sharedConfirmation = null
+                    val latest = currentSharedUpload.value
+                    val valid = latest != null && latest.id == request.id && latest.uri == request.uri && latest.name == request.name &&
+                        latest.targetKey == selection.binding.key && !latest.inProgress && current(selection.binding) &&
+                        sameDirectory(currentDirectory.value?.path, selection.directory)
+                    if (!valid) showFailure(selection.binding, IllegalStateException(resources.getString(R.string.share_upload_target_changed)))
+                    else onSharedUploadStart(request.id)?.let { attempt ->
+                        upload(selection.copy(shareAttempt = attempt), FileConflict.FAIL)
+                    }
+                }) { Text(stringResource(R.string.files_upload)) }
+            },
+            dismissButton = { TextButton(onClick = { sharedConfirmation = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     selected?.takeIf { current(it.binding) }?.let { selection ->
         val file = selection.file
         androidx.compose.material3.ModalBottomSheet(
@@ -732,17 +820,17 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         )
     }
     conflict?.takeIf { current(it.binding) }?.let { selection ->
-        AlertDialog(onDismissRequest = { conflict = null }, title = { Text(stringResource(R.string.files_conflict_title, selection.name)) },
+        AlertDialog(onDismissRequest = { finishSharedUpload(selection, false); conflict = null }, title = { Text(stringResource(R.string.files_conflict_title, selection.name)) },
             text = { Text(stringResource(R.string.files_conflict_body, selection.binding.device.displayName)) },
             confirmButton = { TextButton(onClick = { conflict = null; upload(selection, FileConflict.KEEP_BOTH) }) { Text(stringResource(R.string.files_keep_both)) } },
             dismissButton = { Row {
                 TextButton(onClick = { conflict = null; replacing = selection }) { Text(stringResource(R.string.files_replace), color = Danger) }
-                TextButton(onClick = { conflict = null }) { Text(stringResource(R.string.files_cancel)) }
+                TextButton(onClick = { finishSharedUpload(selection, false); conflict = null }) { Text(stringResource(R.string.files_cancel)) }
             } })
     }
     replacing?.takeIf { current(it.binding) }?.let { selection ->
-        AlertDialog(onDismissRequest = { replacing = null }, title = { Text(stringResource(R.string.files_replace_title, selection.name, selection.binding.device.displayName)) },
+        AlertDialog(onDismissRequest = { finishSharedUpload(selection, false); replacing = null }, title = { Text(stringResource(R.string.files_replace_title, selection.name, selection.binding.device.displayName)) },
             text = { Text(stringResource(R.string.files_replace_body)) }, confirmButton = { TextButton(onClick = { replacing = null; upload(selection, FileConflict.REPLACE) }) { Text(stringResource(R.string.files_replace), color = Danger) } },
-            dismissButton = { TextButton(onClick = { replacing = null }) { Text(stringResource(R.string.files_cancel)) } })
+            dismissButton = { TextButton(onClick = { finishSharedUpload(selection, false); replacing = null }) { Text(stringResource(R.string.files_cancel)) } })
     }
 }

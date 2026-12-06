@@ -2,9 +2,10 @@ package app.tela.ui
 
 /** Destinations are independent of transport state: disconnected tabs still have their own page. */
 internal enum class RootPage {
-    REMOTE, APPS, DEVICES, CONNECT, FILES, INFO, DIAGNOSTICS, SETTINGS;
+    REMOTE, APPS, DEVICES, CONNECT, FILES, INFO, DIAGNOSTICS, SETTINGS, SHARE;
 
     val isMain: Boolean get() = this == REMOTE || this == APPS || this == DEVICES
+    val canReturnFromConnection: Boolean get() = isMain || this == SHARE
 }
 
 /** Navigation-only state; never retains a television, binding, URI or pending device operation. */
@@ -16,7 +17,7 @@ internal data class RootNavigationState(
 ) {
     init {
         require(mainTab.isMain) { "The selected tab must be a main destination" }
-        require(connectionTarget == null || connectionTarget.isMain) { "Connection target must be a main destination" }
+        require(connectionTarget == null || connectionTarget.canReturnFromConnection) { "Invalid connection destination" }
         require(history.size <= MAX_HISTORY) { "Navigation history exceeds its limit" }
     }
 
@@ -32,18 +33,22 @@ internal data class RootNavigationState(
     }
 
     fun requestConnection(target: RootPage): RootNavigationState {
-        require(target.isMain) { "Connection target must be a main destination" }
+        require(target.canReturnFromConnection) { "Invalid connection destination" }
         return if (page == RootPage.CONNECT) copy(connectionTarget = target)
         else copy(page = RootPage.CONNECT, history = pushedHistory(), connectionTarget = target)
     }
 
     /** Used by a picker/add dialog that leaves the underlying page visible. */
     fun prepareConnection(target: RootPage): RootNavigationState {
-        require(target.isMain) { "Connection target must be a main destination" }
+        require(target.canReturnFromConnection) { "Invalid connection destination" }
         return copy(connectionTarget = target)
     }
 
-    fun connectionReady(): RootNavigationState = connectionTarget?.let(::selectTab) ?: this
+    fun connectionReady(): RootNavigationState {
+        val target = connectionTarget ?: return this
+        return if (target.isMain) selectTab(target)
+        else copy(page = target, history = history.dropLastWhile { it == target }, connectionTarget = null)
+    }
 
     fun cancelConnection(): RootNavigationState =
         if (connectionTarget == null) this else copy(connectionTarget = null)
@@ -89,7 +94,7 @@ internal data class RootNavigationState(
             val pending = if (values[3].isEmpty()) {
                 null
             } else {
-                parse(values[3])?.takeIf { it.isMain } ?: return RootNavigationState()
+                parse(values[3])?.takeIf { it.canReturnFromConnection } ?: return RootNavigationState()
             }
             val history = values.drop(HEADER_SIZE).map { parse(it) ?: return RootNavigationState() }
             return RootNavigationState(page, mainTab, history, pending)

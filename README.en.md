@@ -6,9 +6,9 @@
 
 Tela (视控) is an Android phone remote and management app for compatible Android TVs, built with Kotlin and Jetpack Compose.
 
-**Status:** `0.0.2` (`versionCode = 2`) — a public testing release; compatibility is still being validated.
+**Status:** `0.0.3` (`versionCode = 3`) — a public testing release; compatibility is still being validated.
 
-[0.0.2 release notes](docs/releases/v0.0.2.md) · [GitHub Releases](https://github.com/brijoe/Tela/releases)
+[0.0.3 release notes](docs/releases/v0.0.3.md) · [GitHub Releases](https://github.com/brijoe/Tela/releases)
 
 The app icon pairs a dimensional TV and remote with the interface's dark blue, violet, and silver palette, with a mint indicator light. Android adaptive icons and an Android 13+ monochrome variant are included. See the [icon design notes](design/README.md) for assets and validation scope.
 

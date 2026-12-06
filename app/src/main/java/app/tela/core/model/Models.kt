@@ -44,4 +44,6 @@ data class AppSettings(
     val keepAwake: Boolean = true,
     val haptics: Boolean = true,
     val volumeKeys: Boolean = true,
+    val autoUpdateCheck: Boolean = true,
+    val lastAutoCheckDate: String = "",
 )

@@ -196,11 +196,39 @@ class RootNavigationTest {
                 assertTrue(runCatching { defaults.open(page) }.isFailure)
             } else {
                 assertTrue(runCatching { defaults.selectTab(page) }.isFailure)
-                assertTrue(runCatching { defaults.requestConnection(page) }.isFailure)
-                assertTrue(runCatching { defaults.prepareConnection(page) }.isFailure)
+                if (!page.canReturnFromConnection) {
+                    assertTrue(runCatching { defaults.requestConnection(page) }.isFailure)
+                    assertTrue(runCatching { defaults.prepareConnection(page) }.isFailure)
+                }
             }
         }
         assertTrue(runCatching { defaults.open(RootPage.CONNECT) }.isFailure)
+    }
+
+    @Test fun `share connection returns to the import page without retaining a duplicate history entry`() {
+        val share = defaults.open(RootPage.SHARE)
+        val connecting = share.requestConnection(RootPage.SHARE)
+        assertEquals(RootPage.CONNECT, connecting.page)
+        val restored = RootNavigationState.restore(connecting.savedPages())
+        assertEquals(share, restored.connectionReady())
+        assertEquals(defaults, restored.connectionReady().back())
+        assertEquals(share, connecting.back())
+    }
+
+    @Test fun `share preserves its actual source tab through connection and file destination selection`() {
+        val apps = defaults.selectTab(RootPage.APPS)
+        val share = apps.open(RootPage.SHARE)
+        val ready = share.requestConnection(RootPage.SHARE).connectionReady()
+        assertEquals(RootPage.APPS, ready.mainTab)
+        assertEquals(share, ready.open(RootPage.FILES).back())
+        assertEquals(apps, ready.back())
+    }
+
+    @Test fun `leaving a pending share connection prevents a later completion from hijacking navigation`() {
+        val connecting = defaults.open(RootPage.SHARE).requestConnection(RootPage.SHARE)
+        val devices = connecting.selectTab(RootPage.DEVICES)
+        assertEquals(devices, devices.connectionReady())
+        assertNull(devices.connectionTarget)
     }
 
     @Test fun `constructor rejects secondary tabs pending targets and oversized history`() {

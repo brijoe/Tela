@@ -39,6 +39,26 @@ class PreviewStateTest {
     }
 
     @Test
+    fun `genuine surface recovery is visible without pretending the new window is live`() {
+        val recovery = CastUi(PreviewPhase.LIVE, quality = CastQuality.P1080).detached(recoveringSurface = true)
+        assertEquals(PreviewPhase.STARTING, recovery.phase)
+        assertTrue(recovery.recoveringSurface)
+        assertTrue(recovery.requested)
+        assertFalse(recovery.casting)
+        assertEquals(CastQuality.P1080, recovery.quality)
+    }
+
+    @Test
+    fun `late recovery signals cannot enable a stopped or failed preview`() {
+        val off = CastUi()
+        val failed = CastUi(PreviewPhase.INTERRUPTED, "stream stopped")
+        assertEquals(off, off.detached(recoveringSurface = true))
+        assertEquals(failed, failed.detached(recoveringSurface = true))
+        assertFalse(off.detached(recoveringSurface = true).requested)
+        assertFalse(failed.detached(recoveringSurface = true).requested)
+    }
+
+    @Test
     fun `surface migration does not enable an off or failed preview`() {
         val off = CastUi()
         val failed = CastUi(PreviewPhase.INTERRUPTED, "transport lost", CastQuality.P720)

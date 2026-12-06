@@ -30,6 +30,8 @@ class SettingsStore(context: Context) {
         val keepAwake = stringPreferencesKey("keep_awake")
         val haptics = stringPreferencesKey("haptics")
         val volumeKeys = stringPreferencesKey("volume_keys")
+        val autoUpdateCheck = stringPreferencesKey("auto_update_check")
+        val lastAutoCheckDate = stringPreferencesKey("last_auto_check_date")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -42,6 +44,8 @@ class SettingsStore(context: Context) {
                 keepAwake = p[Keys.keepAwake]?.toBooleanStrictOrNull() ?: true,
                 haptics = p[Keys.haptics]?.toBooleanStrictOrNull() ?: true,
                 volumeKeys = p[Keys.volumeKeys]?.toBooleanStrictOrNull() ?: true,
+                autoUpdateCheck = p[Keys.autoUpdateCheck]?.toBooleanStrictOrNull() ?: true,
+                lastAutoCheckDate = p[Keys.lastAutoCheckDate].orEmpty(),
             )
         }
 
@@ -51,6 +55,8 @@ class SettingsStore(context: Context) {
     suspend fun setKeepAwake(on: Boolean) = store.edit { it[Keys.keepAwake] = on.toString() }
     suspend fun setHaptics(on: Boolean) = store.edit { it[Keys.haptics] = on.toString() }
     suspend fun setVolumeKeys(on: Boolean) = store.edit { it[Keys.volumeKeys] = on.toString() }
+    suspend fun setAutoUpdateCheck(on: Boolean) = store.edit { it[Keys.autoUpdateCheck] = on.toString() }
+    suspend fun markAutoCheckedToday(date: String) = store.edit { it[Keys.lastAutoCheckDate] = date }
 }
 
 class DeviceStore(context: Context) {

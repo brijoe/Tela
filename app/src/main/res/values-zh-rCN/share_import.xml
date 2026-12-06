@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_import_title">接收分享</string>
+    <string name="share_review_notice">安装前会确认应用信息；上传前需选择电视目录并确认。</string>
+    <string name="share_target">目标电视：%1$s</string>
+    <string name="share_choose_tv">选择电视</string>
+    <string name="share_connect_first">请先连接并选择目标电视。</string>
+    <string name="share_install">安装到电视</string>
+    <string name="share_choose_directory">选择目录并上传</string>
+    <string name="share_discard">忽略此分享</string>
+    <string name="share_waiting">后续待处理：%1$d</string>
+    <string name="share_pending">待处理分享：%1$d</string>
+    <string name="share_pending_open">查看分享</string>
+    <string name="share_size_unknown">大小未知</string>
+    <string name="share_read_failed">无法读取分享文件，请从来源应用重新分享。</string>
+    <string name="share_bad_name">文件名不符合电视目录要求，请在来源应用重命名后重新分享。</string>
+    <string name="share_no_file">本次分享没有可读取的文件。请从文件管理器分享文件；纯文字和链接暂不处理。</string>
+    <string name="share_multiple">当前一次只接收一个文件，请单独选择后分享。</string>
+    <string name="share_uri_unsupported">仅接收文档提供方授权的文件，不接收本地路径或网络链接。</string>
+    <string name="share_queue_full">待处理分享过多，请先处理现有文件再分享。</string>
+    <string name="share_expired">上次分享已失效，请检查电视端结果后重新分享；不会自动重做操作。</string>
+    <string name="share_upload_in_progress">此分享正在上传，进度见文件页。</string>
+    <string name="share_view_upload">查看上传</string>
+    <string name="share_select_folder_hint">选择目录后，点击右侧按钮上传。</string>
+    <string name="share_wait_for_tasks">等待当前任务完成后再上传。</string>
+    <string name="share_upload_here">上传到此目录</string>
+    <string name="share_upload_target_changed">目标电视已变化，请返回分享页重新选择。</string>
+    <string name="share_confirm_upload">上传这个文件？</string>
+    <string name="share_folder">目录：%1$s</string>
+</resources>

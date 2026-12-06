@@ -23,6 +23,7 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(appContext)
     val devices = DeviceStore(appContext)
     val session = TvSession(appContext)
+    internal val shares = app.tela.feature.share.ShareInbox()
     internal val tasks = app.tela.core.data.DeviceTaskRegistry(session::matches)
     internal val devicePreferences = app.tela.core.data.DevicePreferencesStore(appContext)
     internal val fileBrowserMemory = app.tela.core.data.FileBrowserMemory()

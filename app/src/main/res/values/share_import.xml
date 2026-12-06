@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_import_title">Shared file</string>
+    <string name="share_review_notice">Review app information before installing, or select a TV folder and confirm the upload.</string>
+    <string name="share_target">Target TV: %1$s</string>
+    <string name="share_choose_tv">Choose TV</string>
+    <string name="share_connect_first">Connect and choose the target TV first.</string>
+    <string name="share_install">Install on TV</string>
+    <string name="share_choose_directory">Choose folder and upload</string>
+    <string name="share_discard">Discard this share</string>
+    <string name="share_waiting">Queued: %1$d</string>
+    <string name="share_pending">Pending shares: %1$d</string>
+    <string name="share_pending_open">View share</string>
+    <string name="share_size_unknown">Size unknown</string>
+    <string name="share_read_failed">Could not read this file. Share it again from the source app.</string>
+    <string name="share_bad_name">This filename is not valid for the TV folder. Rename it in the source app and share again.</string>
+    <string name="share_no_file">No readable file was shared. Share a file from a file manager; plain text and links are not handled.</string>
+    <string name="share_multiple">Select and share one file at a time.</string>
+    <string name="share_uri_unsupported">Only granted document-provider files are accepted, not local paths or web links.</string>
+    <string name="share_queue_full">Too many shares are waiting. Handle the existing files first.</string>
+    <string name="share_expired">The previous share expired. Check the TV result before sharing again; operations are never automatically replayed.</string>
+    <string name="share_upload_in_progress">This share is uploading. View progress in Files.</string>
+    <string name="share_view_upload">View upload</string>
+    <string name="share_select_folder_hint">Choose a folder, then use the upload button.</string>
+    <string name="share_wait_for_tasks">Wait for the current task to finish before uploading.</string>
+    <string name="share_upload_here">Upload here</string>
+    <string name="share_upload_target_changed">The target TV changed. Return to the share page and choose again.</string>
+    <string name="share_confirm_upload">Upload this file?</string>
+    <string name="share_folder">Folder: %1$s</string>
+</resources>

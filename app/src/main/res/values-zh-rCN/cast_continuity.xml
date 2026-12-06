@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_restoring_picture">正在恢复画面…</string>
+    <string name="cast_surface_unavailable">画面窗口未能恢复，请重试预览。</string>
+</resources>

@@ -89,28 +89,43 @@
     <string name="settings_follow_system">跟随系统</string>
     <string name="settings_haptics">触感反馈</string>
     <string name="settings_haptics_hint">点击和按键时短暂震动</string>
-    <string name="haptics_test">测试震动</string>
-    <string name="haptics_test_requested">已发送短震动请求；若仍无感觉，请检查系统触感强度和勿扰设置。</string>
-    <string name="haptics_test_app_disabled">App 的触感反馈已关闭，请先打开上方开关。</string>
-    <string name="haptics_test_system_disabled">系统触感已关闭，请在手机的声音与震动设置中开启。</string>
-    <string name="haptics_test_unavailable">未能请求震动，设备可能没有可用的震动马达或访问被系统限制。</string>
     <string name="settings_volume_keys">音量键控制电视</string>
     <string name="settings_volume_keys_hint">直接按手机音量键调节</string>
-    <string name="settings_devices">我的设备</string>
     <string name="settings_cast">投屏</string>
     <string name="settings_quality_hint">画质越高越占带宽</string>
-    <string name="settings_version">版本 %1$s</string>
-    <string name="settings_licenses">开源许可</string>
+    <string name="settings_version_update">版本与更新</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_current_version">当前版本</string>
+    <string name="settings_copy_version">复制版本号</string>
+    <string name="settings_check_update">检查更新</string>
+    <string name="settings_auto_update">自动检查更新</string>
+    <string name="settings_auto_update_hint">每天首次打开时</string>
+    <string name="settings_changelog">更新日志</string>
+    <string name="settings_github" translatable="false">GitHub</string>
+    <string name="settings_feedback">反馈问题</string>
+    <string name="settings_licenses">开源协议声明</string>
+    <!-- update -->
+    <string name="update_checking">检查中…</string>
+    <string name="update_latest">已是最新版本</string>
+    <string name="update_latest_message">当前版本 %1$s，暂无更新的正式版本。</string>
+    <string name="update_available_title">发现新版本</string>
+    <string name="update_available_message">当前 %1$s → 新版 %2$s</string>
+    <string name="update_open">前往更新</string>
+    <string name="update_view_releases">查看发布记录</string>
+    <string name="update_source">来源：brijoe/Tela · GitHub Releases</string>
+    <string name="update_failed_title">未能完成检查</string>
+    <string name="update_rate_limited">GitHub 请求次数暂时受限，请稍后重试。</string>
+    <string name="update_no_release">暂无正式发布版本。</string>
+    <string name="update_network_error">暂时无法连接 GitHub，请稍后重试。</string>
     <!-- ir -->
     <string name="ir_title">红外遥控</string>
+    <string name="remote_mode_network">网络遥控</string>
     <string name="ir_no_network">无需网络</string>
     <string name="ir_brand_xiaomi">小米电视</string>
     <string name="ir_brand_note">仅支持当前小米码组</string>
     <string name="ir_hint">把手机顶部红外口对准电视，距离 3 米内最稳。</string>
     <string name="ir_no_emitter">这台手机没有红外发射器</string>
     <string name="ir_no_emitter_hint">请使用网络遥控（Wi-Fi + ADB）。</string>
-    <string name="ir_entry_desc">不需要 Wi-Fi，可发送电源、音量和导航按键</string>
-    <string name="ir_entry_action">打开</string>
     <string name="helpers_preparing">电视已连接 · 正在准备遥控助手…</string>
     <string name="helpers_reading">遥控可用 · 正在读取应用资料…</string>
     <string name="helpers_failed">电视已连接 · 助手准备失败，可到应用页重试。</string>
@@ -118,7 +133,9 @@
     <string name="apps_clear_body">将永久删除电视上该应用的设置和账号数据，无法撤销。</string>
     <string name="action_failed">操作失败：%1$s</string>
     <string name="ir_failed">红外发射失败，请检查手机硬件支持后重试。</string>
-    <string name="text_input_hint">支持中文、英文、邮箱和 Emoji，最多 1024 个字符，限单行。所有文字均通过电视剪贴板粘贴，会替换剪贴板内容。请先选中电视上支持粘贴的输入框。</string>
+    <string name="text_input_hint">先选中电视输入框，粘贴会覆盖电视剪贴板。</string>
+    <string name="text_input_single_line">单行文字</string>
+    <string name="text_input_counter" translatable="false">%1$d / %2$d</string>
     <string name="text_paste_action">粘贴到电视</string>
     <string name="text_paste_consent_required">文字粘贴会替换电视剪贴板，请点击“粘贴到电视”确认发送。</string>
     <string name="text_paste_requested">已请求粘贴，请查看电视输入框。原文已保留；部分电视输入框不支持粘贴。</string>

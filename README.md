@@ -6,9 +6,9 @@
 
 视控（Tela）把 Android 手机变成电视的可视遥控器与管理工具。基于 **Kotlin + Jetpack Compose**，将电视画面、遥控按键、应用、文件和设备信息放在一个 App 中。
 
-**当前版本：`0.0.2`（versionCode = 2），公开测试版本，兼容性仍在验证。**
+**当前版本：`0.0.3`（versionCode = 3），公开测试版本，兼容性仍在验证。**
 
-[0.0.2 更新说明](docs/releases/v0.0.2.md) · [GitHub Releases](https://github.com/brijoe/Tela/releases)
+[0.0.3 更新说明](docs/releases/v0.0.3.md) · [GitHub Releases](https://github.com/brijoe/Tela/releases)
 
 应用图标采用与深色界面一致的「电视＋遥控器」造型，以深蓝、蓝紫和银白表现层次，薄荷绿点缀指示灯；同时提供 Android 自适应图标与 Android 13+ 单色图标。设计资源和验证范围见 [图标说明](design/README.md)。
 

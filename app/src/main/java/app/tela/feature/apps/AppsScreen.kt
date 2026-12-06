@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +51,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,6 +107,11 @@ data class AppsUi(
     val favoriteApps: List<TvApp> = emptyList(),
     val deviceName: String = "",
     val deviceId: String? = null,
+    val catalogSize: Int = 0,
+    val catalogRead: Boolean = false,
+    val launchingPackage: String? = null,
+    val launchingLabel: String? = null,
+    val launchRequestId: Long? = null,
 )
 
 internal class AppsViewModel(private val container: AppContainer) : ViewModel() {
@@ -111,6 +121,7 @@ internal class AppsViewModel(private val container: AppContainer) : ViewModel() 
     private var dialogBinding: TvBinding? = null
     private var catalogApps: List<TvApp> = emptyList()
     private var favorites: Set<String> = emptySet()
+    private val launchGate = AppLaunchGate()
     private val apkController = ApkInstallController(container.appContext, container.session, container.tasks, viewModelScope) { binding ->
         viewModelScope.launch {
             if (container.session.matches(binding)) container.helpers.refreshApps()
@@ -127,12 +138,19 @@ internal class AppsViewModel(private val container: AppContainer) : ViewModel() 
                 val changed = binding?.key != currentBinding?.key
                 currentBinding = binding
                 if (changed) {
+                    launchGate.bind(binding?.key)
                     dialogBinding = null
+                    catalogApps = emptyList()
                     apkController.targetChanged(binding?.key)
                     _ui.value = AppsUi(loading = binding != null)
                 }
                 favorites = binding?.device?.id?.let { preferences[it]?.favorites }.orEmpty()
-                catalogApps = if (binding != null && catalog.deviceId == binding.device.id) catalog.apps else emptyList()
+                val matchingCatalog = binding != null && catalog.deviceId == binding.device.id
+                catalogApps = when {
+                    !matchingCatalog -> emptyList()
+                    catalog.error != null && catalog.apps.isEmpty() && catalogApps.isNotEmpty() -> catalogApps
+                    else -> catalog.apps
+                }
                 _ui.update {
                     it.copy(
                         deviceId = binding?.device?.id,
@@ -140,8 +158,10 @@ internal class AppsViewModel(private val container: AppContainer) : ViewModel() 
                         favorites = favorites,
                         favoriteApps = catalogApps.filter { app -> app.packageName in favorites },
                         apps = filterApps(it.filter),
-                        loading = binding != null && (catalog.deviceId != binding.device.id || catalog.loading),
-                        error = catalog.error.takeIf { binding != null && catalog.deviceId == binding.device.id },
+                        catalogSize = catalogApps.size,
+                        catalogRead = matchingCatalog && !catalog.loading && catalog.error == null,
+                        loading = binding != null && (!matchingCatalog || catalog.loading),
+                        error = catalog.error.takeIf { matchingCatalog },
                     )
                 }
             }
@@ -211,11 +231,31 @@ internal class AppsViewModel(private val container: AppContainer) : ViewModel() 
     fun launch(app: TvApp) {
         val activity = app.launchActivity ?: return select(app)
         val target = targetFor(app) ?: return
+        val request = launchGate.begin(target.key, app.packageName)
+        if (request == null) {
+            if (container.session.matches(target) && _ui.value.launchingPackage != null) {
+                message(target, container.appContext.getString(R.string.apps_usability_launch_busy))
+            }
+            return
+        }
         select(null)
+        _ui.update { it.copy(launchingPackage = app.packageName, launchingLabel = app.label, launchRequestId = request.id) }
         viewModelScope.launch {
-            try { container.repository.launch(app.packageName, activity, target) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { failure(target, error) }
+            try {
+                if (!container.session.matches(target)) return@launch
+                container.repository.launch(app.packageName, activity, target)
+                if (launchGate.owns(request) && container.session.matches(target)) {
+                    message(target, container.appContext.getString(R.string.apps_usability_launch_requested, app.label))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (launchGate.owns(request) && container.session.matches(target)) failure(target, error)
+            } finally {
+                if (launchGate.finish(request)) _ui.update {
+                    if (it.launchRequestId == request.id) it.copy(launchingPackage = null, launchingLabel = null, launchRequestId = null) else it
+                }
+            }
         }
     }
 
@@ -277,7 +317,10 @@ internal class AppsViewModel(private val container: AppContainer) : ViewModel() 
     fun cancelInstall() = apkController.cancel()
     fun dismissInstall() = apkController.dismiss()
 
-    override fun onCleared() { apkController.close() }
+    override fun onCleared() {
+        launchGate.clear()
+        apkController.close()
+    }
 
     fun consumeMessage(expected: String?) = _ui.update { if (it.message == expected) it.copy(message = null) else it }
 }
@@ -305,9 +348,19 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
     }
 
     val filtered = remember(ui.apps, ui.query) {
-        if (ui.query.isBlank()) ui.apps
-        else ui.apps.filter { it.label.contains(ui.query, true) || it.packageName.contains(ui.query, true) }
+        val query = ui.query.trim()
+        if (query.isEmpty()) ui.apps
+        else ui.apps.filter { it.label.contains(query, true) || it.packageName.contains(query, true) }
     }
+    val emptyState = appsEmptyState(
+        visibleCount = filtered.size,
+        catalogCount = ui.catalogSize,
+        catalogRead = ui.catalogRead,
+        loading = ui.loading,
+        hasError = ui.error != null,
+        query = ui.query,
+        filter = ui.filter,
+    )
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -333,66 +386,37 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
                     )
                 },
             )
-            Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp)) {
-                Spacer(Modifier.height(8.dp))
-            if (ui.favoriteApps.isNotEmpty() && ui.query.isBlank() && ui.filter != AppFilter.FAVORITES) {
-                Text(stringResource(R.string.apps_favorite_shortcuts), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(ui.favoriteApps.size, key = { index -> ui.favoriteApps[index].packageName }) { index ->
-                        val app = ui.favoriteApps[index]
-                        Box(Modifier.width(76.dp)) {
-                            AppTile(app, onClick = { vm.launch(app) }, onLongClick = { vm.select(app) })
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            ui.error?.let { error ->
-                Text(error, color = Danger, fontSize = 14.sp, maxLines = 4, modifier = Modifier.padding(bottom = 8.dp))
-            }
-            SearchField(ui.query, vm::setQuery, stringResource(R.string.apps_search_hint))
-            Spacer(Modifier.height(12.dp))
-
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(stringResource(R.string.apps_filter_favorites), ui.filter == AppFilter.FAVORITES) { vm.setFilter(AppFilter.FAVORITES) }
-                FilterChip(stringResource(R.string.apps_filter_all), ui.filter == AppFilter.ALL) { vm.setFilter(AppFilter.ALL) }
-                FilterChip(stringResource(R.string.apps_filter_user), ui.filter == AppFilter.USER) { vm.setFilter(AppFilter.USER) }
-                FilterChip(stringResource(R.string.apps_filter_system), ui.filter == AppFilter.SYSTEM) { vm.setFilter(AppFilter.SYSTEM) }
-            }
-
-            Text(
-                if (ui.loading) stringResource(R.string.apps_loading) else stringResource(R.string.apps_count, ui.apps.size),
-                color = TextMuted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-            )
-
-            if (ui.loading && ui.apps.isEmpty()) {
-                Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Accent)
-                }
-            } else if (filtered.isEmpty()) {
-                Text(
-                    stringResource(if (ui.filter == AppFilter.FAVORITES) R.string.apps_favorites_empty else R.string.apps_empty),
-                    color = Color(0xFF5D6A80),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 24.dp),
-                )
-            } else {
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val grid = appsGridLayout((maxWidth.value - 36f).coerceAtLeast(1f), LocalDensity.current.fontScale)
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
+                    columns = GridCells.Fixed(grid.columns),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
                 ) {
-                    items(filtered, key = { it.packageName }) { app ->
-                        AppTile(app, onClick = { vm.launch(app) }, onLongClick = { vm.select(app) })
+                    item(key = "apps_controls", span = { GridItemSpan(maxLineSpan) }) {
+                        AppsListHeader(ui, vm, grid.cellWidthDp, filtered.size)
+                    }
+                    if (emptyState == AppsEmptyState.CONTENT) {
+                        items(filtered, key = { "app:${it.packageName}" }) { app ->
+                            AppTile(app, launching = ui.launchingPackage == app.packageName, onClick = { vm.launch(app) }, onLongClick = { vm.select(app) })
+                        }
+                    } else item(key = "apps_empty", span = { GridItemSpan(maxLineSpan) }) {
+                        if (emptyState == AppsEmptyState.LOADING) {
+                            Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Accent)
+                            }
+                        } else AppsEmptyContent(
+                            state = emptyState,
+                            query = ui.query,
+                            filter = ui.filter,
+                            onClearQuery = { vm.setQuery("") },
+                            onShowAll = { vm.setFilter(AppFilter.ALL) },
+                            onRefresh = vm::refresh,
+                            refreshEnabled = !ui.loading,
+                        )
                     }
                 }
-            }
             }
         }
 
@@ -456,6 +480,103 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
 }
 
 @Composable
+private fun AppsListHeader(ui: AppsUi, vm: AppsViewModel, favoriteWidth: Float, visibleCount: Int) {
+    Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        if (ui.favoriteApps.isNotEmpty() && ui.query.isBlank() && ui.filter != AppFilter.FAVORITES) {
+            Text(stringResource(R.string.apps_favorite_shortcuts), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+            LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(ui.favoriteApps.size, key = { index -> ui.favoriteApps[index].packageName }) { index ->
+                    val app = ui.favoriteApps[index]
+                    Box(Modifier.width(favoriteWidth.dp)) {
+                        AppTile(app, launching = ui.launchingPackage == app.packageName, onClick = { vm.launch(app) }, onLongClick = { vm.select(app) })
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        ui.error?.let { error ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(error, color = Danger, fontSize = 14.sp, maxLines = 4, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = vm::refresh, enabled = !ui.loading) {
+                    Text(stringResource(R.string.action_retry))
+                }
+            }
+        }
+        ui.launchingLabel?.let { label ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Accent)
+                Text(stringResource(R.string.apps_usability_launching_app, label), color = TextMuted,
+                    fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+        }
+        SearchField(ui.query, vm::setQuery, stringResource(R.string.apps_search_hint))
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(stringResource(R.string.apps_filter_favorites), ui.filter == AppFilter.FAVORITES) { vm.setFilter(AppFilter.FAVORITES) }
+            FilterChip(stringResource(R.string.apps_filter_all), ui.filter == AppFilter.ALL) { vm.setFilter(AppFilter.ALL) }
+            FilterChip(stringResource(R.string.apps_filter_user), ui.filter == AppFilter.USER) { vm.setFilter(AppFilter.USER) }
+            FilterChip(stringResource(R.string.apps_filter_system), ui.filter == AppFilter.SYSTEM) { vm.setFilter(AppFilter.SYSTEM) }
+        }
+        Text(
+            when {
+                ui.loading -> stringResource(R.string.apps_loading)
+                ui.catalogSize == 0 && (!ui.catalogRead || ui.error != null) -> stringResource(R.string.apps_usability_count_unknown)
+                ui.query.isNotBlank() -> stringResource(R.string.apps_usability_match_count, visibleCount)
+                else -> stringResource(R.string.apps_count, ui.apps.size)
+            },
+            color = TextMuted, fontSize = 12.sp,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun AppsEmptyContent(
+    state: AppsEmptyState,
+    query: String,
+    filter: AppFilter,
+    onClearQuery: () -> Unit,
+    onShowAll: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshEnabled: Boolean,
+) {
+    val title = when (state) {
+        AppsEmptyState.QUERY_NO_MATCH -> R.string.apps_usability_no_match
+        AppsEmptyState.FAVORITES_EMPTY -> R.string.apps_usability_no_favorites
+        AppsEmptyState.USER_EMPTY -> R.string.apps_usability_no_user_apps
+        AppsEmptyState.SYSTEM_EMPTY -> R.string.apps_usability_no_system_apps
+        AppsEmptyState.NOT_READ -> R.string.apps_usability_not_read
+        AppsEmptyState.READ_FAILED -> R.string.apps_usability_read_failed
+        AppsEmptyState.NO_APPS -> R.string.apps_usability_catalog_empty
+        AppsEmptyState.CONTENT, AppsEmptyState.LOADING -> return
+    }
+    val body = when (state) {
+        AppsEmptyState.QUERY_NO_MATCH -> R.string.apps_usability_search_advice
+        AppsEmptyState.FAVORITES_EMPTY -> R.string.apps_usability_favorites_advice
+        AppsEmptyState.USER_EMPTY, AppsEmptyState.SYSTEM_EMPTY -> R.string.apps_usability_filter_advice
+        AppsEmptyState.READ_FAILED -> R.string.apps_usability_failed_advice
+        else -> R.string.apps_usability_refresh_advice
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)) {
+        Text(stringResource(title), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(body), color = TextMuted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (query.isNotBlank() && state == AppsEmptyState.QUERY_NO_MATCH) {
+                androidx.compose.material3.TextButton(onClick = onClearQuery) { Text(stringResource(R.string.apps_usability_clear_search)) }
+            }
+            if (state in setOf(AppsEmptyState.QUERY_NO_MATCH, AppsEmptyState.FAVORITES_EMPTY, AppsEmptyState.USER_EMPTY, AppsEmptyState.SYSTEM_EMPTY) && filter != AppFilter.ALL) {
+                androidx.compose.material3.TextButton(onClick = onShowAll) { Text(stringResource(R.string.apps_usability_show_all)) }
+            }
+            if (state == AppsEmptyState.NOT_READ || state == AppsEmptyState.NO_APPS) {
+                androidx.compose.material3.TextButton(onClick = onRefresh, enabled = refreshEnabled) { Text(stringResource(R.string.action_retry)) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun AppsConnectionRequired(onConnect: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         PageHeader(title = stringResource(R.string.apps_title))
@@ -509,7 +630,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppTile(app: TvApp, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun AppTile(app: TvApp, launching: Boolean = false, onClick: () -> Unit, onLongClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -518,8 +639,10 @@ private fun AppTile(app: TvApp, onClick: () -> Unit, onLongClick: () -> Unit) {
         label = "appTilePress",
     )
     val feedback = rememberAppHapticFeedback()
+    val launchingDescription = stringResource(R.string.apps_usability_launching)
     Column(
         Modifier
+            .semantics { if (launching) stateDescription = launchingDescription }
             .scale(scale)
             .clip(RoundedCornerShape(14.dp))
             .background(if (pressed) Accent.copy(alpha = 0.16f) else Color.Transparent)
@@ -550,6 +673,11 @@ private fun AppTile(app: TvApp, onClick: () -> Unit, onLongClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             AppIcon(app, 66)
+            if (launching) {
+                Box(Modifier.fillMaxSize().background(Color(0x99070A0F)), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Accent)
+                }
+            }
         }
         Text(
             app.label,

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_usability_launching">Sending launch request</string>
+    <string name="apps_usability_launching_app">Requesting launch: %1$s</string>
+    <string name="apps_usability_launch_busy">A launch request is already in progress. Please wait.</string>
+    <string name="apps_usability_launch_requested">Launch request for “%1$s” was accepted. Check the TV.</string>
+    <string name="apps_usability_count_unknown">App count unavailable</string>
+    <string name="apps_usability_match_count">Matches: %1$d</string>
+    <string name="apps_usability_no_match">No matching apps</string>
+    <string name="apps_usability_no_favorites">No available favorite apps</string>
+    <string name="apps_usability_no_user_apps">No user apps in this list</string>
+    <string name="apps_usability_no_system_apps">No system apps in this list</string>
+    <string name="apps_usability_not_read">App list has not been read yet</string>
+    <string name="apps_usability_read_failed">Could not read the app list</string>
+    <string name="apps_usability_catalog_empty">The TV returned an empty app list</string>
+    <string name="apps_usability_search_advice">Try another keyword, clear the search, or change the filter.</string>
+    <string name="apps_usability_favorites_advice">Switch to all apps, then long-press an app to add it to favorites.</string>
+    <string name="apps_usability_filter_advice">Switch to all apps to see the rest of the list.</string>
+    <string name="apps_usability_failed_advice">Check the error above and tap Retry to read the list again.</string>
+    <string name="apps_usability_refresh_advice">Retry to request the app list from this TV.</string>
+    <string name="apps_usability_clear_search">Clear search</string>
+    <string name="apps_usability_show_all">Show all apps</string>
+</resources>
