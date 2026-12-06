@@ -59,36 +59,36 @@ internal fun ApkInstallUi(
                         ApkInfoRow(stringResource(R.string.apk_label_version), "${summary.versionName ?: "—"} (${summary.versionCode})")
                         ApkInfoRow(stringResource(R.string.apk_label_size), Formatter.formatFileSize(context, summary.sizeBytes))
                         ApkInfoRow(stringResource(R.string.apk_label_target), summary.targetName)
-                        Text(stringResource(R.string.apk_confirm_body), color = TextMuted, fontSize = 12.sp)
+                        Text(stringResource(R.string.apk_confirm_body), color = TextMuted, fontSize = 14.sp)
                     } else {
                         Text(summary.applicationName, fontSize = 14.sp)
-                        Text(stringResource(R.string.apk_target_value, summary.targetName), color = TextMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.apk_target_value, summary.targetName), color = TextMuted, fontSize = 12.sp)
                     }
                 }
                 when (state.phase) {
                     ApkInstallPhase.PREPARING, ApkInstallPhase.CONNECTING -> {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        if (state.bytes > 0) Text(Formatter.formatFileSize(context, state.bytes), fontSize = 11.sp, color = TextMuted)
-                        Text(stringResource(if (state.phase == ApkInstallPhase.PREPARING) R.string.apk_prepare_notice else R.string.apk_connect_notice), color = TextMuted, fontSize = 11.sp)
+                        if (state.bytes > 0) Text(Formatter.formatFileSize(context, state.bytes), fontSize = 12.sp, color = TextMuted)
+                        Text(stringResource(if (state.phase == ApkInstallPhase.PREPARING) R.string.apk_prepare_notice else R.string.apk_connect_notice), color = TextMuted, fontSize = 12.sp)
                     }
                     ApkInstallPhase.UPLOADING -> {
                         val total = state.total
                         if (total != null && total > 0) {
                             LinearProgressIndicator(progress = { (state.bytes.toDouble() / total).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                            Text(stringResource(R.string.apk_bytes, Formatter.formatFileSize(context, state.bytes), Formatter.formatFileSize(context, total)), fontSize = 11.sp, color = TextMuted)
+                            Text(stringResource(R.string.apk_bytes, Formatter.formatFileSize(context, state.bytes), Formatter.formatFileSize(context, total)), fontSize = 12.sp, color = TextMuted)
                         } else LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(stringResource(R.string.apk_upload_timeout), fontSize = 11.sp, color = TextMuted)
+                        Text(stringResource(R.string.apk_upload_timeout), fontSize = 12.sp, color = TextMuted)
                     }
                     ApkInstallPhase.INSTALLING -> {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(stringResource(R.string.apk_install_notice), color = TextMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.apk_install_notice), color = TextMuted, fontSize = 12.sp)
                     }
-                    ApkInstallPhase.RESULT_UNKNOWN -> Text(stringResource(R.string.apk_unknown_body), color = Danger, fontSize = 12.sp)
-                    ApkInstallPhase.CANCELLED -> Text(stringResource(R.string.apk_cancelled_body), color = TextMuted, fontSize = 12.sp)
-                    ApkInstallPhase.SUCCEEDED -> Text(stringResource(R.string.apk_success_body), color = TextMuted, fontSize = 12.sp)
+                    ApkInstallPhase.RESULT_UNKNOWN -> Text(stringResource(R.string.apk_unknown_body), color = Danger, fontSize = 14.sp)
+                    ApkInstallPhase.CANCELLED -> Text(stringResource(R.string.apk_cancelled_body), color = TextMuted, fontSize = 14.sp)
+                    ApkInstallPhase.SUCCEEDED -> Text(stringResource(R.string.apk_success_body), color = TextMuted, fontSize = 14.sp)
                     else -> Unit
                 }
-                state.detail?.takeIf { it.isNotBlank() }?.let { Text(it, color = Danger, fontSize = 11.sp) }
+                state.detail?.takeIf { it.isNotBlank() }?.let { Text(it, color = Danger, fontSize = 12.sp) }
             }
         },
         confirmButton = {
@@ -107,7 +107,7 @@ internal fun ApkInstallUi(
 @Composable
 private fun ApkInfoRow(label: String, value: String) {
     Column {
-        Text(label, color = TextMuted, fontSize = 10.sp)
-        Text(value, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        Text(label, color = TextMuted, fontSize = 12.sp)
+        Text(value, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }

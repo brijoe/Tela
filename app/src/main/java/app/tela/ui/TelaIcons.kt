@@ -104,6 +104,9 @@ object TelaIcons {
     val Fullscreen by lazy {
         vector("fullscreen", false, "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")
     }
+    val ExitFullscreen by lazy {
+        vector("exitFullscreen", false, "M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5")
+    }
     val Camera by lazy {
         vector(
             "camera", false,

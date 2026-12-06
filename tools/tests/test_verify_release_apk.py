@@ -23,6 +23,10 @@ SIGNATURE = ("Verified using v2 scheme (APK Signature Scheme v2): true\n"
              "Verified using v3 scheme (APK Signature Scheme v3): true\n"
              f"Signer #1 certificate SHA-256 digest: {FINGERPRINT}\n")
 PACKAGE = {"package": "app.tela", "versionName": "0.0.1", "versionCode": 1}
+TEXT_ASSET = "tela-text-helper-v1.jar"
+TEXT_SHA256 = "b8f67579e4d8338e38540ef60fbc0ceb58cc008ad7d622440e275b25a024b304"
+ARTIFACTS_SOURCE = "app/src/main/java/app/tela/core/adb/HelperArtifacts.kt"
+FILE_SPEC_SOURCE = "app/src/main/java/app/tela/core/data/FileHelperSpec.kt"
 
 
 class VerifyReleaseApkTest(unittest.TestCase):
@@ -86,14 +90,21 @@ class VerifyReleaseApkTest(unittest.TestCase):
         contract = {"Ldadb/Dadb;": {"open": ["La/b;", "Ljava/lang/Exception;"]}}
         self.assertEqual({"Ldadb/Dadb;": {"open": ["Ldadb/AdbException;", "Ljava/lang/Exception;"]}}, VERIFY.normalize_contract(contract, mapping))
 
-    def source_fixture(self):
-        repo = self.temp / "repo"
-        shutil.copytree(REPO / "app/src/main/assets", repo / "app/src/main/assets")
-        for relative in ["app/src/main/java/app/tela/core/adb/HelperArtifacts.kt", "app/src/main/java/app/tela/core/data/FileHelperSpec.kt"]:
+    def source_fixture(self, name="repo", *, omitted_asset=None):
+        repo = self.temp / name
+        ignore = shutil.ignore_patterns(omitted_asset) if omitted_asset is not None else None
+        shutil.copytree(REPO / "app/src/main/assets", repo / "app/src/main/assets", ignore=ignore)
+        for relative in [ARTIFACTS_SOURCE, FILE_SPEC_SOURCE]:
             destination = repo / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / relative, destination)
         return repo
+
+    def change_helper_source(self, repo, old, new, *, relative=ARTIFACTS_SOURCE):
+        path = repo / relative
+        source = path.read_text(encoding="utf-8")
+        self.assertEqual(1, source.count(old), "Fixture mutation must identify one source fragment")
+        path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
     def asset_archive(self, repo, *, changed=None, omitted=None):
         path = self.temp / "assets.apk"
@@ -105,14 +116,125 @@ class VerifyReleaseApkTest(unittest.TestCase):
                         archive.writestr("assets/" + name, b"different" if name == changed else source.read_bytes())
         return path
 
-    def test_all_real_source_assets_and_four_pins_are_checked(self):
-        self.assertEqual(4, len(VERIFY.helper_pins(REPO)))
+    def test_all_real_source_assets_and_five_unique_pins_are_checked(self):
+        pins = VERIFY.helper_pins(REPO)
+        self.assertEqual({
+            "tela-key-helper-v1.jar", "scrcpy-server-v5.0.1.jar",
+            "tela-app-helper-v2.jar", "tela-file-helper-v1.jar", TEXT_ASSET,
+        }, set(pins))
+        self.assertEqual(TEXT_SHA256, pins[TEXT_ASSET])
         archive = self.asset_archive(REPO)
         with zipfile.ZipFile(archive) as opened:
             VERIFY.verify_assets(opened, REPO)
         archive = self.asset_archive(REPO, changed="tela-key-helper-v1.jar")
         with zipfile.ZipFile(archive) as opened, self.assertRaisesRegex(VERIFY.VerificationError, "differs"):
             VERIFY.verify_assets(opened, REPO)
+
+    def test_text_helper_must_be_packaged_and_match_source_bytes(self):
+        for changed, omitted, message in [
+            (None, TEXT_ASSET, "Missing packaged source asset"),
+            (TEXT_ASSET, None, "Packaged asset differs from source"),
+        ]:
+            with self.subTest(changed=changed, omitted=omitted):
+                archive = self.asset_archive(REPO, changed=changed, omitted=omitted)
+                with zipfile.ZipFile(archive) as opened, self.assertRaisesRegex(VERIFY.VerificationError, message):
+                    VERIFY.verify_assets(opened, REPO)
+
+    def test_pinned_text_helper_must_exist_in_source_assets(self):
+        repo = self.source_fixture(omitted_asset=TEXT_ASSET)
+        archive = self.asset_archive(repo)
+        with zipfile.ZipFile(archive) as opened, self.assertRaisesRegex(VERIFY.VerificationError, "Pinned helper is missing"):
+            VERIFY.verify_assets(opened, repo)
+
+    def test_text_pin_tampering_is_rejected_even_when_packaged_bytes_match_source(self):
+        repo = self.source_fixture()
+        self.change_helper_source(repo, TEXT_SHA256, "0" * 64)
+        archive = self.asset_archive(repo)
+        with zipfile.ZipFile(archive) as opened, self.assertRaisesRegex(VERIFY.VerificationError, "pin mismatch"):
+            VERIFY.verify_assets(opened, repo)
+
+    def test_changed_source_and_packaged_text_helper_still_require_the_pinned_hash(self):
+        repo = self.source_fixture()
+        (repo / "app/src/main/assets" / TEXT_ASSET).write_bytes(b"modified source and packaged text helper")
+        archive = self.asset_archive(repo)
+        with zipfile.ZipFile(archive) as opened, self.assertRaisesRegex(VERIFY.VerificationError, "pin mismatch"):
+            VERIFY.verify_assets(opened, repo)
+
+    def test_missing_malformed_or_duplicate_text_literal_is_rejected(self):
+        original = (REPO / ARTIFACTS_SOURCE).read_text(encoding="utf-8")
+        text_line = next(line for line in original.splitlines(keepends=True) if "val TEXT = ArtifactSpec(" in line)
+        changes = [
+            (text_line, ""),
+            (TEXT_SHA256, "not-a-sha256"),
+            (text_line, text_line + text_line),
+            ("val TEXT =", "val KEYS ="),
+        ]
+        for index, (old, new) in enumerate(changes):
+            with self.subTest(change=index):
+                repo = self.source_fixture(f"repo-{index}")
+                self.change_helper_source(repo, old, new)
+                with self.assertRaises(VERIFY.VerificationError):
+                    VERIFY.helper_pins(repo)
+
+    def test_unknown_literal_and_inline_helpers_are_rejected(self):
+        digest = "a" * 64
+        additions = [
+            f'\nval EXTRA = ArtifactSpec("extra", "extra.jar", "{digest}")\n',
+            '\nval EXTRA = ArtifactSpec("extra", "extra.jar", "invalid-hash")\n',
+            f'\nval additional = listOf(ArtifactSpec("extra", "extra.jar", "{digest}"))\n',
+            '\nval additional = listOf(ArtifactSpec("extra", "extra.jar", "invalid-hash"))\n',
+        ]
+        for index, addition in enumerate(additions):
+            with self.subTest(addition=addition):
+                repo = self.source_fixture(f"repo-{index}")
+                path = repo / ARTIFACTS_SOURCE
+                path.write_text(path.read_text(encoding="utf-8") + addition, encoding="utf-8")
+                with self.assertRaises(VERIFY.VerificationError):
+                    VERIFY.helper_pins(repo)
+
+    def test_unknown_helper_name_cannot_replace_text(self):
+        repo = self.source_fixture()
+        self.change_helper_source(repo, "val TEXT =", "val UNKNOWN =")
+        with self.assertRaisesRegex(VERIFY.VerificationError, "declarations"):
+            VERIFY.helper_pins(repo)
+
+    def test_literal_helpers_cannot_share_an_asset(self):
+        repo = self.source_fixture()
+        self.change_helper_source(repo, f'"{TEXT_ASSET}"', '"tela-key-helper-v1.jar"')
+        with self.assertRaisesRegex(VERIFY.VerificationError, "Duplicate pinned helper asset"):
+            VERIFY.helper_pins(repo)
+
+    def test_file_helper_cannot_alias_a_literal_asset(self):
+        repo = self.source_fixture()
+        self.change_helper_source(repo, '"tela-file-helper-v1.jar"', f'"{TEXT_ASSET}"', relative=FILE_SPEC_SOURCE)
+        with self.assertRaisesRegex(VERIFY.VerificationError, "Duplicate pinned helper asset"):
+            VERIFY.helper_pins(repo)
+
+    def test_helpers_must_use_leaf_jar_names_on_all_platforms(self):
+        for index, name in enumerate(["nested/text.jar", "../text.jar", r"nested\text.jar", "/text.jar", "text.bin"]):
+            with self.subTest(name=name):
+                repo = self.source_fixture(f"repo-{index}")
+                self.change_helper_source(repo, f'"{TEXT_ASSET}"', f'"{name}"')
+                with self.assertRaisesRegex(VERIFY.VerificationError, "leaf helper JAR"):
+                    VERIFY.helper_pins(repo)
+
+    def test_file_helper_must_keep_its_separate_spec_binding(self):
+        repo = self.source_fixture()
+        self.change_helper_source(repo, "FileHelperSpec.SHA256", "FileHelperSpec.NAME")
+        with self.assertRaisesRegex(VERIFY.VerificationError, "FILES must use"):
+            VERIFY.helper_pins(repo)
+
+    def test_duplicate_file_helper_asset_or_hash_constants_are_rejected(self):
+        for index, addition in enumerate([
+            '\nconst val ASSET = "another-file-helper.jar"\n',
+            '\nconst val SHA256 = "' + "0" * 64 + '"\n',
+        ]):
+            with self.subTest(addition=addition):
+                repo = self.source_fixture(f"repo-{index}")
+                path = repo / FILE_SPEC_SOURCE
+                path.write_text(path.read_text(encoding="utf-8") + addition, encoding="utf-8")
+                with self.assertRaisesRegex(VERIFY.VerificationError, "one file-helper asset and SHA-256"):
+                    VERIFY.helper_pins(repo)
 
     def test_missing_licenses_and_changed_source_helper_pins_fail_closed(self):
         archive = self.asset_archive(REPO, omitted="scrcpy-LICENSE.txt")
@@ -138,6 +260,17 @@ class VerifyReleaseApkTest(unittest.TestCase):
             for name, data in self.basic_entries() + [("AndroidManifest.xml", b"other")]:
                 archive.writestr(name, data)
         with self.assertRaisesRegex(VERIFY.VerificationError, "duplicate"):
+            VERIFY.verify_zip(apk, REPO)
+
+    def test_duplicate_packaged_text_helper_is_rejected_before_asset_validation(self):
+        apk = self.temp / "duplicate-text-helper.apk"
+        helper = (REPO / "app/src/main/assets" / TEXT_ASSET).read_bytes()
+        duplicate_name = "assets/" + TEXT_ASSET
+        with warnings.catch_warnings(), zipfile.ZipFile(apk, "w") as archive:
+            warnings.simplefilter("ignore", UserWarning)
+            for name, data in self.basic_entries() + [(duplicate_name, helper), (duplicate_name, b"tampered duplicate")]:
+                archive.writestr(name, data)
+        with self.assertRaisesRegex(VERIFY.VerificationError, "duplicate ZIP member"):
             VERIFY.verify_zip(apk, REPO)
 
     def test_unaligned_stored_entries_are_rejected(self):

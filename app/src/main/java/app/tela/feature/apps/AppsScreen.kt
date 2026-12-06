@@ -3,6 +3,13 @@ package app.tela.feature.apps
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +65,7 @@ import app.tela.ui.PageHeader
 import app.tela.ui.HeaderAction
 import app.tela.ui.SearchField
 import app.tela.ui.TelaIcons
+import app.tela.ui.rememberAppHapticFeedback
 import app.tela.ui.theme.Accent
 import app.tela.ui.theme.Danger
 import app.tela.ui.theme.Line
@@ -275,6 +284,11 @@ internal class AppsViewModel(private val container: AppContainer) : ViewModel() 
 
 @Composable
 fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
+    val connection by container.session.state.collectAsStateWithLifecycle()
+    if (connection !is app.tela.core.model.ConnState.Connected) {
+        AppsConnectionRequired(onChooseDevice)
+        return
+    }
     val vm = telaViewModel { AppsViewModel(container) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val apkInstall by vm.apkInstall.collectAsStateWithLifecycle()
@@ -322,7 +336,7 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
             Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp)) {
                 Spacer(Modifier.height(8.dp))
             if (ui.favoriteApps.isNotEmpty() && ui.query.isBlank() && ui.filter != AppFilter.FAVORITES) {
-                Text(stringResource(R.string.apps_favorite_shortcuts), color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp))
+                Text(stringResource(R.string.apps_favorite_shortcuts), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -337,7 +351,7 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
             }
             Spacer(Modifier.height(14.dp))
             ui.error?.let { error ->
-                Text(error, color = Danger, fontSize = 11.sp, maxLines = 3, modifier = Modifier.padding(bottom = 8.dp))
+                Text(error, color = Danger, fontSize = 14.sp, maxLines = 4, modifier = Modifier.padding(bottom = 8.dp))
             }
             SearchField(ui.query, vm::setQuery, stringResource(R.string.apps_search_hint))
             Spacer(Modifier.height(12.dp))
@@ -352,7 +366,7 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
             Text(
                 if (ui.loading) stringResource(R.string.apps_loading) else stringResource(R.string.apps_count, ui.apps.size),
                 color = TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
             )
 
@@ -435,8 +449,41 @@ fun AppsScreen(container: AppContainer, onChooseDevice: () -> Unit = {}) {
                     .border(1.dp, Line, RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                Text(text, color = Color(0xFFC6D2EC), fontSize = 11.5.sp)
+                Text(text, color = Color(0xFFC6D2EC), fontSize = 14.sp)
             }
+        }
+    }
+}
+
+@Composable
+private fun AppsConnectionRequired(onConnect: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(title = stringResource(R.string.apps_title))
+        Column(
+            Modifier.fillMaxWidth().weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(TelaIcons.Apps, null, Modifier.size(48.dp), tint = Accent)
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.apps_connect_title), color = TextPrimary,
+                fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                stringResource(R.string.apps_connect_body), color = TextMuted, fontSize = 14.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(24.dp))
+            app.tela.ui.TelaButton(
+                text = stringResource(R.string.apps_connect_action),
+                onClick = onConnect,
+                icon = TelaIcons.Tv,
+            )
         }
     }
 }
@@ -454,7 +501,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             label,
             color = if (selected) Color(0xFFBAC9FF) else Color(0xFF9AA6BC),
-            fontSize = 11.5.sp,
+            fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
@@ -463,10 +510,34 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AppTile(app: TvApp, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = tween(durationMillis = 100),
+        label = "appTilePress",
+    )
+    val feedback = rememberAppHapticFeedback()
     Column(
         Modifier
+            .scale(scale)
             .clip(RoundedCornerShape(14.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .background(if (pressed) Accent.copy(alpha = 0.16f) else Color.Transparent)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(color = Accent),
+                role = Role.Button,
+                // Handle both gestures here so the global preference controls every pulse.
+                hapticFeedbackEnabled = false,
+                onClick = {
+                    feedback(false)
+                    onClick()
+                },
+                onLongClick = {
+                    feedback(true)
+                    onLongClick()
+                },
+            )
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -483,10 +554,13 @@ private fun AppTile(app: TvApp, onClick: () -> Unit, onLongClick: () -> Unit) {
         Text(
             app.label,
             color = Color(0xFF9AA6BC),
-            fontSize = 9.5.sp,
-            maxLines = 1,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            minLines = 2,
+            maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 7.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
         )
     }
 }
@@ -532,6 +606,7 @@ private fun ActionSheet(
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .background(Surface)
                 .clickable { }
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -546,7 +621,7 @@ private fun ActionSheet(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(app.label, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(app.packageName, color = Color(0xFF6F7C92), fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(app.packageName, color = Color(0xFF6F7C92), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -583,7 +658,7 @@ private fun SheetAction(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(icon, null, tint = if (danger) Danger else Color(0xFFAEBBD2), modifier = Modifier.size(19.dp))
-        Text(label, color = if (danger) Danger else Color(0xFFDBE3F3), fontSize = 13.sp)
+        Text(label, color = if (danger) Danger else Color(0xFFDBE3F3), fontSize = 14.sp)
     }
 }
 
@@ -592,7 +667,7 @@ private fun ConfirmUninstall(app: TvApp, onDismiss: () -> Unit, onConfirm: () ->
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.apps_uninstall_title, app.label), color = TextPrimary, fontSize = 16.sp) },
-        text = { Text(stringResource(R.string.apps_target_confirmation, targetName) + "\n\n" + stringResource(R.string.apps_uninstall_body), color = TextMuted, fontSize = 12.5.sp) },
+        text = { Text(stringResource(R.string.apps_target_confirmation, targetName) + "\n\n" + stringResource(R.string.apps_uninstall_body), color = TextMuted, fontSize = 14.sp) },
         confirmButton = {
             Text(
                 stringResource(R.string.action_uninstall),

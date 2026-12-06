@@ -10,7 +10,6 @@
     <string name="action_refresh">刷新</string>
     <string name="action_connect">连接</string>
     <string name="action_open">打开</string>
-    <string name="action_send">发送</string>
     <string name="action_uninstall">卸载</string>
 
     <!-- connect -->
@@ -57,6 +56,9 @@
 
     <!-- apps -->
     <string name="apps_title">应用</string>
+    <string name="apps_connect_title">请先连接电视</string>
+    <string name="apps_connect_body">连接后即可查看电视应用、管理收藏和安装 APK。</string>
+    <string name="apps_connect_action">连接电视</string>
     <string name="apps_count">共 %1$d 个应用</string>
     <string name="apps_search_hint">搜索电视上的应用</string>
     <string name="apps_filter_all">全部</string>
@@ -86,7 +88,12 @@
     <string name="settings_language_hint">切换后立即生效</string>
     <string name="settings_follow_system">跟随系统</string>
     <string name="settings_haptics">触感反馈</string>
-    <string name="settings_haptics_hint">按键时轻微震动</string>
+    <string name="settings_haptics_hint">点击和按键时短暂震动</string>
+    <string name="haptics_test">测试震动</string>
+    <string name="haptics_test_requested">已发送短震动请求；若仍无感觉，请检查系统触感强度和勿扰设置。</string>
+    <string name="haptics_test_app_disabled">App 的触感反馈已关闭，请先打开上方开关。</string>
+    <string name="haptics_test_system_disabled">系统触感已关闭，请在手机的声音与震动设置中开启。</string>
+    <string name="haptics_test_unavailable">未能请求震动，设备可能没有可用的震动马达或访问被系统限制。</string>
     <string name="settings_volume_keys">音量键控制电视</string>
     <string name="settings_volume_keys_hint">直接按手机音量键调节</string>
     <string name="settings_devices">我的设备</string>
@@ -111,7 +118,14 @@
     <string name="apps_clear_body">将永久删除电视上该应用的设置和账号数据，无法撤销。</string>
     <string name="action_failed">操作失败：%1$s</string>
     <string name="ir_failed">红外发射失败，请检查手机硬件支持后重试。</string>
-    <string name="text_ascii_hint">当前仅支持英文字母、数字和空格，暂不支持中文输入。</string>
+    <string name="text_input_hint">支持中文、英文、邮箱和 Emoji，最多 1024 个字符，限单行。所有文字均通过电视剪贴板粘贴，会替换剪贴板内容。请先选中电视上支持粘贴的输入框。</string>
+    <string name="text_paste_action">粘贴到电视</string>
+    <string name="text_paste_consent_required">文字粘贴会替换电视剪贴板，请点击“粘贴到电视”确认发送。</string>
+    <string name="text_paste_requested">已请求粘贴，请查看电视输入框。原文已保留；部分电视输入框不支持粘贴。</string>
+    <string name="text_paste_unsupported">当前电视的粘贴通道不可用，原文已保留，未自动重试。</string>
+    <string name="text_paste_failed">未能准备电视粘贴输入，请检查连接后再试。原文已保留。</string>
+    <string name="text_paste_unconfirmed">粘贴结果未确认，电视剪贴板或输入框可能已经改变。原文已保留，重试前请先检查电视。</string>
+    <string name="text_sending">正在粘贴…</string>
     <string name="connect_pending">正在使用已保存的身份连接。只有电视实际弹出新授权框时才需要允许。</string>
     <string name="snapshot_failed">截图保存失败</string>
     <string name="device_forget_title">忘记 %1$s？</string>
@@ -154,7 +168,6 @@
     <string name="devices_settings_hint">应用语言和行为</string>
     <string name="devices_connect_required">连接电视后才能使用管理工具。</string>
     <string name="devices_tasks">进行中的传输</string>
-    <string name="devices_choose">选择电视</string>
     <string name="devices_empty">还没有保存电视。</string>
     <string name="devices_name">名称</string>
     <string name="devices_endpoint">IP 地址:端口</string>

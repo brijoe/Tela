@@ -25,13 +25,18 @@ class InputAndDiscoveryTest {
         assertTrue(nearbyIpv4Hosts(byteArrayOf(10, 1, 2, 3), 31).isEmpty())
     }
 
-    @Test fun `text field only accepts characters supported by legacy adb text input`() {
+    @Test fun `text field accepts ASCII and Unicode through the same validity check`() {
         assertTrue(supportedTvText("Hello 123"))
-        assertFalse(supportedTvText("中文"))
+        assertTrue(supportedTvText("first.last+tag_test-user@example.com"))
+        assertTrue(supportedTvText("abc; reboot"))
+        assertTrue(supportedTvText((0x20..0x7E).map { it.toChar() }.joinToString("")))
+        assertTrue(supportedTvText("中文"))
         assertFalse(supportedTvText(""))
         assertFalse(supportedTvText("  "))
         assertFalse(supportedTvText("a\nreboot"))
-        assertFalse(supportedTvText("abc; reboot"))
+        assertFalse(supportedTvText("a\tb"))
+        assertFalse(supportedTvText("\u007F"))
+        assertTrue(supportedTvText("a".repeat(1024)))
         assertFalse(supportedTvText("a".repeat(1025)))
     }
 }

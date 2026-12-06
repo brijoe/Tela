@@ -23,6 +23,7 @@ internal class TvRepository(
     private val session: TvSession,
     private val fastKey: suspend (Int, app.tela.core.adb.TvBinding) -> Boolean,
     private val tasks: DeviceTaskRegistry,
+    private val pasteText: suspend (String, app.tela.core.adb.TvBinding) -> Unit,
 ) {
     private val keyLock = kotlinx.coroutines.sync.Mutex()
 
@@ -39,10 +40,15 @@ internal class TvRepository(
         }
     }
 
-    suspend fun text(value: String, binding: app.tela.core.adb.TvBinding = session.binding()) {
-        require(supportedTvText(value)) { "Only English letters, numbers and spaces are supported" }
-        val escaped = value.replace(" ", "%s")
-        session.shellBound(binding, "input text '$escaped'")
+    suspend fun text(
+        value: String,
+        binding: app.tela.core.adb.TvBinding = session.binding(),
+        clipboardConsent: Boolean = false,
+    ) {
+        validateTvPaste(value, clipboardConsent)
+        tasks.run(binding, "Text input") {
+            pasteText(value, binding)
+        }
     }
 
     suspend fun launch(packageName: String, activity: String, binding: app.tela.core.adb.TvBinding = session.binding()) {

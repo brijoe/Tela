@@ -81,6 +81,49 @@ internal class TvHelpers(private val context: Context, private val session: TvSe
 
     suspend fun ensureFiles(transport: Dadb): String = installer.ensure(transport, app.tela.core.adb.HelperArtifacts.FILES)
 
+    /** One isolated request; never shares or restarts the persistent key channel. */
+    suspend fun pasteText(value: String, binding: app.tela.core.adb.TvBinding) = withContext(Dispatchers.IO) {
+        val request = TvTextPasteProtocol.request(value)
+        var transport: Dadb? = null
+        var stream: dadb.AdbStream? = null
+        var requestStarted = false
+        try {
+            if (!session.matches(binding)) throw TvTextPasteException("TARGET_CHANGED", false)
+            val connection = session.openBound(binding)
+            transport = connection
+            val remote = installer.ensure(connection, app.tela.core.adb.HelperArtifacts.TEXT)
+            currentCoroutineContext().ensureActive()
+            if (!session.matches(binding)) throw TvTextPasteException("TARGET_CHANGED", false)
+            val channel = connection.open(rawExecService(listOf(
+                "env", "CLASSPATH=$remote", "app_process", "/", "TelaTextHelper",
+            )))
+            stream = channel
+            TvTextPasteProtocol.checkReady(channel.source.readUtf8LineStrict(TvTextPasteProtocol.MAX_RESPONSE_BYTES))
+            currentCoroutineContext().ensureActive()
+            if (!session.matches(binding)) throw TvTextPasteException("TARGET_CHANGED", false)
+            // A failed/partial write can still reach the helper; do not replay it.
+            requestStarted = true
+            channel.sink.writeUtf8(request).flush()
+            TvTextPasteProtocol.checkResult(channel.source.readUtf8LineStrict(TvTextPasteProtocol.MAX_RESPONSE_BYTES))
+            if (!session.matches(binding)) throw TvTextPasteException("TARGET_CHANGED", true)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: TvTextPasteException) {
+            throw error
+        } catch (error: Exception) {
+            throw TvTextPasteException(
+                if (requestStarted) "TRANSPORT_UNCONFIRMED" else "UNSUPPORTED",
+                requestStarted,
+                error,
+            )
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { stream?.close() }
+                runCatching { transport?.close() }
+            }
+        }
+    }
+
     suspend fun refreshApps(force: Boolean = true) = refreshLock.withLock {
         val binding = runCatching { session.binding() }.getOrNull() ?: return@withLock
         val device = binding.device

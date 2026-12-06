@@ -6,13 +6,15 @@
 
 Tela (视控) is an Android phone remote and management app for compatible Android TVs, built with Kotlin and Jetpack Compose.
 
-**Status:** `0.0.1` (`versionCode = 1`) — an initial testing version; compatibility is still being validated.
+**Status:** `0.0.2` (`versionCode = 2`) — a public testing release; compatibility is still being validated.
+
+[0.0.2 release notes](docs/releases/v0.0.2.md) · [GitHub Releases](https://github.com/brijoe/Tela/releases)
 
 The app icon pairs a dimensional TV and remote with the interface's dark blue, violet, and silver palette, with a mint indicator light. Android adaptive icons and an Android 13+ monochrome variant are included. See the [icon design notes](design/README.md) for assets and validation scope.
 
 ## Interface
 
-*UI layout illustrations rendered from current implementation; sample data, not device screenshots.*
+*Earlier layout illustrations with sample data, not 0.0.2 device screenshots. Some controls have changed since these illustrations were drawn.*
 
 <table>
   <tr>
@@ -37,6 +39,7 @@ The app has three main sections: **Remote**, **Apps**, and **Devices**. Live pic
 | --- | --- |
 | Visual remote | User-enabled TV picture preview beside icon-only navigation, volume, power, and keyboard controls. Portrait layout adapts to available height; landscape separates picture and controls. |
 | Screen preview | H.264 video from the bundled scrcpy capture helper, decoded with Android MediaCodec. Picture only; audio capture is disabled. |
+| Text paste | Chinese, English, email and emoji share one paste channel. Focus a paste-enabled TV field first; this replaces the TV clipboard and unconfirmed requests are not automatically retried. |
 | Applications | Real application names, launch entries, 256 × 256 icons, search, user/system filters, favorites, and local caching. |
 | APK installation | Select a file, inspect its name/package/version/size and target TV, then explicitly confirm. Upload progress and TV installation are separate stages. |
 | TV files | Browse shared storage and accessible USB volumes; upload, download, create folders, rename files, and delete files or empty folders with confirmation. |
@@ -60,7 +63,7 @@ The default classic ADB port is usually `5555`; firmware may use a different por
 
 ### What runs on the TV?
 
-After explicit ADB authorization, Tela checks helper hashes and uploads missing or mismatched files to the TV's temporary directory. Application, key, and file helpers perform their respective tasks; the scrcpy capture process starts only when picture preview is enabled.
+After explicit ADB authorization, Tela checks helper hashes and uploads missing or mismatched files to the TV's temporary directory. Application, key, and file helpers perform their respective tasks; the scrcpy capture process starts only when picture preview is enabled. The isolated text helper starts only for an explicit Paste to TV request, writes the requested clipboard text and requests paste, then exits. It does not read the previous clipboard or change the TV input method.
 
 There is **no TV APK to install manually and no Root requirement**, but the TV does execute these authorized temporary programs with shell permissions. Interrupted sessions can leave temporary files behind. This is not a phone-only way to bypass TV authorization.
 
@@ -130,7 +133,7 @@ Tests cover connection identity, target binding, cancellation and switching gate
 - Native Samsung Tizen and LG webOS TVs are outside this ADB-based implementation's scope.
 - Protected video can be blank; screen preview has no audio and is stopped when the app goes to the background.
 - IR availability does not guarantee that the Xiaomi code profile matches every TV model.
-- TV text input currently accepts English letters, digits, and spaces; Chinese text injection is not implemented.
+- All TV text input uses one clipboard-paste channel: Chinese, English, email and emoji share the same TV helper, with a limit of 1024 UTF-16 units. Pasting replaces the TV clipboard and requires a compatible TV system and paste-enabled field. Focus the TV text field first; unconfirmed requests keep the draft and are not automatically retried. See the [text input notes](docs/TV_TEXT_INPUT.md).
 - File management has no recursive deletion, copy/move operations, folder renaming, resumable transfers, or direct APK installation from the file page. Use Apps for APK installation.
 - Phone document providers may refuse deletion of a cancelled partial download. File metadata checks do not eliminate races with a malicious process on a compromised TV.
 - Android can reclaim the whole app process: live connections and in-memory folder state cannot survive that event, although saved profiles and disk icon caches remain available.

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,8 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,8 +116,7 @@ fun HapticTap(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val hapticsEnabled = LocalHapticsEnabled.current
+    val feedback = rememberAppHapticFeedback()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, label = "press")
@@ -133,7 +130,7 @@ fun HapticTap(
                 indication = null,
                 onClick = {
                     if (enabled) {
-                        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        feedback(false)
                         onClick?.invoke()
                     }
                 },
@@ -160,14 +157,14 @@ fun TelaButton(
     Box(
         modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(bg)
             .then(if (primary) Modifier else Modifier.border(1.dp, Line, RoundedCornerShape(16.dp)))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (icon != null) {
                 Icon(icon, null, tint = if (primary) Color.White else TextPrimary, modifier = Modifier.size(18.dp))
             }
@@ -231,7 +228,7 @@ fun Segmented(
             ) {
                 Text(
                     label,
-                    fontSize = 10.5.sp,
+                    fontSize = 13.sp,
                     color = if (on) Color(0xFFE2E9FF) else Color(0xFF8B97AD),
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
@@ -253,8 +250,8 @@ fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 12.5.sp, color = Color(0xFFDBE3F3))
-            if (hint != null) Text(hint, fontSize = 9.5.sp, color = Color(0xFF6B778D), modifier = Modifier.padding(top = 2.dp))
+            Text(label, fontSize = 14.sp, color = Color(0xFFDBE3F3))
+            if (hint != null) Text(hint, fontSize = 12.sp, lineHeight = 18.sp, color = Color(0xFF6B778D), modifier = Modifier.padding(top = 3.dp))
         }
         Switch(
             checked = checked,
@@ -279,11 +276,11 @@ fun SearchField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(15.dp))
             .background(Color(0x0BFFFFFF))
             .border(1.dp, Line, RoundedCornerShape(15.dp))
-            .padding(horizontal = 13.dp),
+            .padding(horizontal = 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
@@ -292,13 +289,13 @@ fun SearchField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(color = TextPrimary, fontSize = 12.5.sp),
+            textStyle = TextStyle(color = TextPrimary, fontSize = 14.sp),
             cursorBrush = SolidColor(Accent),
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
-                        Text(hint, color = Color(0xFF6F7C92), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(hint, color = Color(0xFF6F7C92), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     inner()
                 }
@@ -327,7 +324,7 @@ fun RowScope.TabItem(
             )
             Text(
                 label,
-                fontSize = 9.5.sp,
+                fontSize = 12.sp,
                 color = if (selected) Color(0xFF93ADFF) else Color(0xFF66718A),
                 modifier = Modifier.padding(top = 4.dp),
                 maxLines = 1,
@@ -380,21 +377,22 @@ fun KeyCap(
         Column(
             Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .heightIn(min = 60.dp)
                 .clip(RoundedCornerShape(19.dp))
                 .background(container)
-                .border(1.dp, Line, RoundedCornerShape(19.dp)),
+                .border(1.dp, Line, RoundedCornerShape(19.dp))
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             if (icon != null) Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp))
             if (text != null) Text(text, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            if (label != null) Text(label, color = tint, fontSize = 9.5.sp, modifier = Modifier.padding(top = 5.dp), maxLines = 1)
+            if (label != null) Text(label, color = tint, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp), maxLines = 1)
         }
     }
 }
 
 @Composable
 fun DangerText(text: String) {
-    Text(text, color = Danger, fontSize = 11.sp)
+    Text(text, color = Danger, fontSize = 14.sp)
 }

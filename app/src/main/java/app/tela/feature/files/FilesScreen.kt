@@ -472,7 +472,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         }
         if (binding == null) {
             androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.files_unavailable), color = TextMuted, fontSize = 12.sp)
+                Text(stringResource(R.string.files_unavailable), color = TextMuted, fontSize = 14.sp)
             }
         } else {
             Row(
@@ -486,13 +486,13 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                     androidx.compose.material3.FilterChip(
                         selected = isSelected,
                         onClick = { load(root.path) },
-                        label = { Text(if (isShared) sharedLabel else stringResource(R.string.files_usb, root.name), fontSize = 11.sp) },
+                        label = { Text(if (isShared) sharedLabel else stringResource(R.string.files_usb, root.name), fontSize = 12.sp) },
                     )
                 }
                 downloadsPath?.let { download ->
                     androidx.compose.material3.FilterChip(
                         selected = filePathInTree(currentPath, download),
-                        onClick = { load(download) }, label = { Text(stringResource(R.string.files_downloads), fontSize = 11.sp) },
+                        onClick = { load(download) }, label = { Text(stringResource(R.string.files_downloads), fontSize = 12.sp) },
                     )
                 }
             }
@@ -505,43 +505,43 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                         if (index > 0) Icon(TelaIcons.ChevronRight, null, modifier = Modifier.size(12.dp), tint = TextMuted.copy(alpha = .6f))
                         Text(
                             if (crumb.path == downloadsPath) stringResource(R.string.files_downloads) else crumb.label,
-                            fontSize = 11.sp, color = if (crumb.path == currentPath) TextPrimary else TextMuted, maxLines = 1,
+                            fontSize = 12.sp, color = if (crumb.path == currentPath) TextPrimary else TextMuted, maxLines = 1,
                             modifier = Modifier.clickable { load(crumb.path) }.padding(horizontal = 6.dp, vertical = 13.dp),
                         )
                     }
                 }
-                if (!loading && error == null && directory != null) Text(stringResource(R.string.files_item_count, entries.size), fontSize = 10.sp, color = TextMuted)
+                if (!loading && error == null && directory != null) Text(stringResource(R.string.files_item_count, entries.size), fontSize = 12.sp, color = TextMuted)
             }
             HorizontalDivider(color = app.tela.ui.theme.Line)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             activeTasks.takeLast(1).forEach { task ->
                 Row(Modifier.fillMaxWidth().background(app.tela.ui.theme.Surface).padding(start = 18.dp, end = 8.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).clickable { showTransfers = true }) {
-                        Text(task.label, fontSize = 11.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(task.label, fontSize = 12.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (task.total != null && task.total > 0) {
                             LinearProgressIndicator(progress = { (task.bytes.toFloat() / task.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                            Text(stringResource(R.string.files_bytes, Formatter.formatFileSize(context, task.bytes), Formatter.formatFileSize(context, task.total)), color = TextMuted, fontSize = 10.sp)
-                        } else Text(if (task.bytes > 0) Formatter.formatFileSize(context, task.bytes) else resources.getString(R.string.files_working), color = TextMuted, fontSize = 10.sp)
+                            Text(stringResource(R.string.files_bytes, Formatter.formatFileSize(context, task.bytes), Formatter.formatFileSize(context, task.total)), color = TextMuted, fontSize = 12.sp)
+                        } else Text(if (task.bytes > 0) Formatter.formatFileSize(context, task.bytes) else resources.getString(R.string.files_working), color = TextMuted, fontSize = 12.sp)
                     }
-                    TextButton(onClick = { container.tasks.cancel(task.id) }) { Text(stringResource(R.string.files_cancel), fontSize = 11.sp) }
+                    TextButton(onClick = { container.tasks.cancel(task.id) }) { Text(stringResource(R.string.files_cancel), fontSize = 12.sp) }
                 }
             }
             androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     error != null -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(TelaIcons.Info, null, tint = Danger, modifier = Modifier.size(28.dp))
-                        Text(stringResource(R.string.files_error, error.orEmpty()), color = Danger, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                        Text(stringResource(R.string.files_error, error.orEmpty()), color = Danger, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                         TextButton(onClick = { load(attemptedPath ?: TvFilePaths.downloads, force = true) }) { Text(stringResource(R.string.files_retry)) }
                     }
-                    loading && directory == null -> Text(stringResource(R.string.files_loading), color = TextMuted, fontSize = 12.sp, modifier = Modifier.align(Alignment.Center))
+                    loading && directory == null -> Text(stringResource(R.string.files_loading), color = TextMuted, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
                     directory != null && entries.isEmpty() -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         FileEntryIcon(true)
-                        Text(stringResource(R.string.files_empty), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+                        Text(stringResource(R.string.files_empty), color = TextMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
                     }
                     else -> LazyColumn(Modifier.fillMaxSize(), state = owner.listState.value, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
                         items(entries, key = { it.path }) { file ->
                             Row(
-                                Modifier.fillMaxWidth().height(76.dp).clickable(enabled = file.readable) { if (file.directory) load(file.path) else binding?.let { selected = FileActionSelection(it, file, file.path.substringBeforeLast('/')) } },
+                                Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(vertical = 8.dp).clickable(enabled = file.readable) { if (file.directory) load(file.path) else binding?.let { selected = FileActionSelection(it, file, file.path.substringBeforeLast('/')) } },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -549,11 +549,11 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                                     FileEntryIcon(file.directory)
                                 }
                                 Column(Modifier.weight(1f)) {
-                                    Text(file.name, color = TextPrimary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(file.name, color = TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     val size = if (file.directory) resources.getString(R.string.files_folder) else Formatter.formatFileSize(context, file.size)
                                     val date = if (file.modified > 0) DateFormat.getDateInstance(DateFormat.SHORT).format(Date(file.modified)) else null
-                                    Text(if (date == null) size else "$size · $date", color = TextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
-                                    if (!file.readable) Text(stringResource(R.string.files_no_access), color = Danger, fontSize = 10.sp)
+                                    Text(if (date == null) size else "$size · $date", color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
+                                    if (!file.readable) Text(stringResource(R.string.files_no_access), color = Danger, fontSize = 12.sp)
                                 }
                                 androidx.compose.material3.IconButton(onClick = { binding?.let { selected = FileActionSelection(it, file, file.path.substringBeforeLast('/')) } }, modifier = Modifier.size(40.dp)) {
                                     Icon(TelaIcons.More, stringResource(R.string.files_actions), modifier = Modifier.size(19.dp), tint = TextMuted)
@@ -571,9 +571,9 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
     if (showHelp) AlertDialog(
         onDismissRequest = { showHelp = false },
         title = { Text(stringResource(R.string.files_help)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.files_notice), fontSize = 12.sp)
-            Text(stringResource(R.string.files_partial_download), fontSize = 12.sp)
+        text = { Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.files_notice), fontSize = 14.sp)
+            Text(stringResource(R.string.files_partial_download), fontSize = 14.sp)
         } },
         confirmButton = { TextButton(onClick = { showHelp = false }) { Text(stringResource(R.string.action_close)) } },
     )
@@ -581,18 +581,18 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         onDismissRequest = { showTransfers = false },
         title = { Text(stringResource(R.string.files_tasks)) },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (visibleTasks.isEmpty()) Text(stringResource(R.string.files_no_tasks), color = TextMuted, fontSize = 12.sp)
+            if (visibleTasks.isEmpty()) Text(stringResource(R.string.files_no_tasks), color = TextMuted, fontSize = 14.sp)
             visibleTasks.forEach { task ->
                 Column {
-                    Text(task.label, fontSize = 12.sp, maxLines = 2)
+                    Text(task.label, fontSize = 14.sp, maxLines = 2)
                     Text(stringResource(when (task.status) {
                         DeviceTaskStatus.RUNNING -> R.string.files_running
                         DeviceTaskStatus.SUCCEEDED -> R.string.files_succeeded
                         DeviceTaskStatus.FAILED -> R.string.files_failed
                         DeviceTaskStatus.CANCELLED -> R.string.files_cancelled
-                    }), color = TextMuted, fontSize = 10.sp)
-                    if (task.bytes > 0) Text(Formatter.formatFileSize(context, task.bytes), fontSize = 10.sp, color = TextMuted)
-                    task.error?.let { Text(it, color = Danger, fontSize = 10.sp, maxLines = 3) }
+                    }), color = TextMuted, fontSize = 12.sp)
+                    if (task.bytes > 0) Text(Formatter.formatFileSize(context, task.bytes), fontSize = 12.sp, color = TextMuted)
+                    task.error?.let { Text(it, color = Danger, fontSize = 12.sp, maxLines = 3) }
                     if (task.status == DeviceTaskStatus.RUNNING) TextButton(onClick = { container.tasks.cancel(task.id) }) { Text(stringResource(R.string.files_cancel)) }
                 }
             }
@@ -610,13 +610,13 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                 FileEntryIcon(file.directory)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(file.name, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.files_target, selection.binding.device.displayName), color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(stringResource(R.string.files_target, selection.binding.device.displayName), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 androidx.compose.material3.IconButton(onClick = { selected = null }) {
                     Icon(TelaIcons.Close, stringResource(R.string.action_close), tint = TextMuted)
                 }
             }
-            Text(file.path, color = TextMuted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+            Text(file.path, color = TextMuted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
             HorizontalDivider(color = app.tela.ui.theme.Line)
             if (file.directory && file.readable) FileMenuAction(TelaIcons.ChevronRight, stringResource(R.string.files_open_folder)) {
                 selected = null
@@ -646,7 +646,7 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
         val valid = runCatching { TvFilePaths.name(name) }.isSuccess
         AlertDialog(onDismissRequest = { naming = null }, title = { Text(stringResource(if (operation.file == null) R.string.files_new_folder else R.string.files_rename)) },
             text = { Column {
-                Text(stringResource(if (operation.file == null) R.string.files_mkdir_body else R.string.files_rename_body, binding?.device?.displayName.orEmpty()), fontSize = 12.sp)
+                Text(stringResource(if (operation.file == null) R.string.files_mkdir_body else R.string.files_rename_body, binding?.device?.displayName.orEmpty()), fontSize = 14.sp)
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.files_name)) }, isError = name.isNotEmpty() && !valid)
             } }, confirmButton = { TextButton(enabled = valid, onClick = {
                 val target = binding ?: return@TextButton
@@ -678,10 +678,10 @@ internal fun FilesScreen(container: AppContainer, onBack: () -> Unit) {
                 Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.fillMaxWidth().background(app.tela.ui.theme.SurfaceDeep, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(14.dp)) {
                         Text(file.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.files_target, selection.binding.device.displayName), color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                        Text(file.path, color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                        Text(stringResource(R.string.files_target, selection.binding.device.displayName), color = TextMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                        Text(file.path, color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     }
-                    Text(stringResource(if (file.directory) R.string.files_delete_folder_body else R.string.files_delete_body), fontSize = 13.sp)
+                    Text(stringResource(if (file.directory) R.string.files_delete_folder_body else R.string.files_delete_body), fontSize = 14.sp)
                 }
             },
             confirmButton = {

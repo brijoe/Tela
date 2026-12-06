@@ -35,7 +35,7 @@ class AppContainer(context: Context) {
     internal val connectionHealth = app.tela.core.data.ConnectionHealth(session, deviceManager, scope)
     internal val files = app.tela.core.data.TvFiles(appContext, session, tasks, helpers)
     internal val info = app.tela.core.data.TvInfoRepository(appContext, session)
-    internal val repository = TvRepository(session, helpers::sendKey, tasks)
+    internal val repository = TvRepository(session, helpers::sendKey, tasks, helpers::pasteText)
     val scanner = LanScanner(appContext)
 
     /** 用户主动「添加新电视」时置 false，避免刚断开又被自动连回去。 */

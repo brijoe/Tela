@@ -49,7 +49,7 @@ internal fun PageHeader(
             )
             val context = deviceName?.takeIf { it.isNotBlank() } ?: subtitle?.takeIf { it.isNotBlank() }
             if (context != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(context, color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(context, color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (deviceName != null && onChooseDevice != null) {
                     Spacer(Modifier.width(4.dp))
                     Icon(TelaIcons.ChevronDown, null, Modifier.size(13.dp), tint = TextMuted)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_back">返回</string>
-    <string name="preview_compact_fullscreen">横屏查看画面</string>
+    <string name="preview_compact_fullscreen">全屏查看画面</string>
     <string name="remote_notice">遥控连接提示</string>
 </resources>

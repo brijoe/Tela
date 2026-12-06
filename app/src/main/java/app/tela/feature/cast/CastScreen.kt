@@ -361,7 +361,7 @@ internal fun VideoPreview(
             }
             IconButton(onClick = onFullscreenToggle, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    TelaIcons.Fullscreen,
+                    if (fullscreen) TelaIcons.ExitFullscreen else TelaIcons.Fullscreen,
                     stringResource(if (fullscreen) R.string.preview_exit_fullscreen else R.string.preview_fullscreen),
                     tint = TextMuted,
                     modifier = Modifier.size(17.dp),

@@ -128,6 +128,8 @@ fun SettingsScreen(
     val current by vm.currentDevice.collectAsStateWithLifecycle()
     val applicationLanguageTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
     var showNotices by remember { mutableStateOf(false) }
+    val hapticFeedback = app.tela.ui.rememberAppHapticFeedback()
+    var hapticTestResult by remember { mutableStateOf<app.tela.ui.AppHapticResult?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         PageHeader(title = stringResource(R.string.settings_title), onBack = onBack)
@@ -140,20 +142,20 @@ fun SettingsScreen(
         ) {
             SectionTitle(stringResource(R.string.settings_general))
             TelaCard(Modifier.fillMaxWidth(), padding = 0) {
-                Row(
+                Column(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.settings_language), color = Color(0xFFDBE3F3), fontSize = 12.5.sp)
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.settings_language), color = Color(0xFFDBE3F3), fontSize = 14.sp)
                         Text(
                             stringResource(R.string.settings_language_hint),
                             color = Color(0xFF6B778D),
-                            fontSize = 9.5.sp,
+                            fontSize = 12.sp,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                     Segmented(
+                        modifier = Modifier.padding(top = 10.dp),
                         options = listOf(
                             stringResource(R.string.settings_follow_system),
                             "中文",
@@ -180,8 +182,22 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_haptics),
                     hint = stringResource(R.string.settings_haptics_hint),
                     checked = settings.haptics,
-                    onCheckedChange = vm::setHaptics,
+                    onCheckedChange = { hapticTestResult = null; vm.setHaptics(it) },
                 )
+                Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+                    TextButton(onClick = { hapticTestResult = hapticFeedback(true) }) {
+                        Text(stringResource(R.string.haptics_test), fontSize = 14.sp)
+                    }
+                    hapticTestResult?.let { result ->
+                        val message = when (result) {
+                            app.tela.ui.AppHapticResult.REQUESTED -> R.string.haptics_test_requested
+                            app.tela.ui.AppHapticResult.APP_DISABLED -> R.string.haptics_test_app_disabled
+                            app.tela.ui.AppHapticResult.SYSTEM_DISABLED -> R.string.haptics_test_system_disabled
+                            app.tela.ui.AppHapticResult.UNAVAILABLE -> R.string.haptics_test_unavailable
+                        }
+                        Text(stringResource(message), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    }
+                }
                 Divider()
                 Row(
                     Modifier
@@ -191,15 +207,15 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.ir_title), color = Color(0xFFDBE3F3), fontSize = 12.5.sp)
+                        Text(stringResource(R.string.ir_title), color = Color(0xFFDBE3F3), fontSize = 14.sp)
                         Text(
                             stringResource(R.string.ir_entry_desc),
                             color = Color(0xFF6B778D),
-                            fontSize = 9.5.sp,
+                            fontSize = 12.sp,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                    Text(stringResource(R.string.ir_entry_action), color = Mint, fontSize = 11.5.sp)
+                    Text(stringResource(R.string.ir_entry_action), color = Mint, fontSize = 14.sp)
                 }
                 Divider()
                 SwitchRow(
@@ -219,20 +235,20 @@ fun SettingsScreen(
 
             SectionTitle(stringResource(R.string.settings_cast))
             TelaCard(Modifier.fillMaxWidth(), padding = 0) {
-                Row(
+                Column(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.cast_quality), color = Color(0xFFDBE3F3), fontSize = 12.5.sp)
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.cast_quality), color = Color(0xFFDBE3F3), fontSize = 14.sp)
                         Text(
                             stringResource(R.string.settings_quality_hint),
                             color = Color(0xFF6B778D),
-                            fontSize = 9.5.sp,
+                            fontSize = 12.sp,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                     Segmented(
+                        modifier = Modifier.padding(top = 10.dp),
                         options = listOf("720p", "1080p"),
                         selected = if (settings.quality == CastQuality.P1080) 1 else 0,
                         onSelect = { vm.setQuality(if (it == 1) CastQuality.P1080 else CastQuality.P720) },
@@ -254,13 +270,13 @@ fun SettingsScreen(
                 Text(
                     stringResource(R.string.settings_version, vm.versionName),
                     color = Color(0xFF5F6B80),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                 )
                 TextButton(onClick = { showNotices = true }) {
                     Text(
                         stringResource(R.string.settings_licenses),
                         color = Color(0xFF5F6B80),
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                     )
                 }
             }
@@ -340,7 +356,7 @@ private fun DeviceSettingRow(device: TvDevice, connected: Boolean, onRemove: () 
             Icon(TelaIcons.Tv, null, tint = Color(0xFFB9C9FF), modifier = Modifier.size(16.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(device.name, color = Color(0xFFDBE3F3), fontSize = 12.5.sp)
+            Text(device.name, color = Color(0xFFDBE3F3), fontSize = 14.sp)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                 if (connected) {
                     Box(Modifier.size(5.dp).clip(CircleShape).background(Mint))
@@ -349,7 +365,7 @@ private fun DeviceSettingRow(device: TvDevice, connected: Boolean, onRemove: () 
                 Text(
                     device.host,
                     color = if (connected) Mint else Color(0xFF6B778D),
-                    fontSize = 9.5.sp,
+                    fontSize = 12.sp,
                 )
             }
         }

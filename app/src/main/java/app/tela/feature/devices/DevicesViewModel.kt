@@ -3,19 +3,25 @@ package app.tela.feature.devices
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tela.AppContainer
+import app.tela.core.adb.hasLocalNetworkPermission
 import app.tela.core.data.DeviceBusyException
+import kotlinx.coroutines.Job
+import app.tela.core.model.ConnState
 import app.tela.core.model.TvDevice
 import app.tela.core.model.TvEndpoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class DevicesUi(
     val connecting: Boolean = false,
+    val connectingTo: String? = null,
+    val connectionRevision: Long = 0,
     val error: String? = null,
     val rename: TvDevice? = null,
     val forget: TvDevice? = null,
@@ -30,44 +36,67 @@ internal class DevicesViewModel(private val container: AppContainer) : ViewModel
     val tasks = container.tasks.tasks
     private val _ui = MutableStateFlow(DevicesUi())
     val ui = _ui.asStateFlow()
-    private var pendingReady: (() -> Unit)? = null
+    private var lastTarget: TvDevice? = null
+    private var autoConnectConsidered = false
+    private var autoConnectAllowed = false
+    private var autoConnectJob: Job? = null
 
-    fun connect(device: TvDevice, onReady: () -> Unit) {
-        if (_ui.value.connecting) return
-        _ui.update { it.copy(connecting = true, error = null) }
+    fun setAutoConnectAllowed(allowed: Boolean) {
+        autoConnectAllowed = allowed
+        if (!allowed) {
+            autoConnectJob?.cancel()
+            autoConnectJob = null
+            return
+        }
+        if (autoConnectConsidered) return
+        autoConnectConsidered = true
+        autoConnectJob = viewModelScope.launch {
+            val first = container.devices.devices.first().firstOrNull() ?: return@launch
+            if (autoConnectAllowed && container.autoConnect && connection.value is ConnState.Idle && !_ui.value.connecting && _ui.value.pendingSwitch == null) connect(first)
+        }
+    }
+
+    fun connect(device: TvDevice) {
+        if (_ui.value.connecting || _ui.value.pendingSwitch != null) return
+        if (!hasLocalNetworkPermission(container.appContext)) {
+            _ui.update { it.copy(error = container.appContext.getString(app.tela.R.string.connect_perm_body)) }
+            return
+        }
+        lastTarget = device
+        _ui.update { it.copy(connecting = true, connectingTo = device.displayName, error = null) }
         viewModelScope.launch {
             try {
                 container.deviceManager.connect(device).getOrThrow()
-                _ui.update { it.copy(pendingSwitch = null, address = null) }
-                pendingReady = null
-                onReady()
+                connected()
             } catch (busy: DeviceBusyException) {
-                pendingReady = onReady
                 _ui.update { it.copy(pendingSwitch = device) }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { _ui.update { it.copy(error = error.message ?: error.javaClass.simpleName) } }
-            finally { _ui.update { it.copy(connecting = false) } }
+            finally { _ui.update { it.copy(connecting = false, connectingTo = null) } }
         }
     }
+
+    private fun connected() {
+        _ui.update { it.copy(pendingSwitch = null, address = null, error = null, connectionRevision = it.connectionRevision + 1) }
+    }
+
+    fun retry() { lastTarget?.let(::connect) }
 
     fun cancelTasksAndSwitch() {
         val target = _ui.value.pendingSwitch ?: return
-        val ready = pendingReady ?: return
         if (_ui.value.connecting) return
-        _ui.update { it.copy(connecting = true) }
+        _ui.update { it.copy(connecting = true, connectingTo = target.displayName, error = null) }
         viewModelScope.launch {
             try {
                 container.deviceManager.connectAfterCancel(target).getOrThrow()
-                pendingReady = null
-                _ui.update { it.copy(pendingSwitch = null, address = null) }
-                ready()
+                connected()
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { _ui.update { it.copy(error = error.message) } }
-            finally { _ui.update { it.copy(connecting = false) } }
+            catch (error: Exception) { _ui.update { it.copy(error = error.message ?: error.javaClass.simpleName) } }
+            finally { _ui.update { it.copy(connecting = false, connectingTo = null) } }
         }
     }
 
-    fun dismissPending() { pendingReady = null; _ui.update { it.copy(pendingSwitch = null) } }
+    fun dismissPending() { _ui.update { it.copy(pendingSwitch = null) } }
     fun rename(device: TvDevice?) = _ui.update { it.copy(rename = device) }
     fun forget(device: TvDevice?) = _ui.update { it.copy(forget = device) }
     fun address(device: TvDevice?) = _ui.update { it.copy(address = device) }
@@ -82,10 +111,10 @@ internal class DevicesViewModel(private val container: AppContainer) : ViewModel
         }
     }
 
-    fun connectAddress(value: String, onReady: () -> Unit) {
+    fun connectAddress(value: String) {
         val device = _ui.value.address ?: return
         val endpoint = TvEndpoint.parse(value) ?: return
-        connect(device.copy(host = endpoint.host, port = endpoint.port), onReady)
+        connect(device.copy(host = endpoint.host, port = endpoint.port))
     }
 
     fun confirmForget() {

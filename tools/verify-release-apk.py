@@ -109,12 +109,29 @@ def verify_metadata(path: Path, package: dict) -> None:
 def helper_pins(repo: Path) -> dict[str, str]:
     artifacts = repo / "app/src/main/java/app/tela/core/adb/HelperArtifacts.kt"
     spec = repo / "app/src/main/java/app/tela/core/data/FileHelperSpec.kt"
+    artifact_text = artifacts.read_text(encoding="utf-8")
+    declarations = re.findall(r'\bval\s+(\w+)\s*=\s*ArtifactSpec\s*\(', artifact_text)
+    expected_literals = {"KEYS", "VIDEO", "APPS", "TEXT"}
+    require(len(declarations) == 5 and set(declarations) == expected_literals | {"FILES"},
+            "Expected exactly KEYS/VIDEO/APPS/TEXT and FILES helper declarations")
+    # Count every construction, not only well-formed pinned literals: otherwise
+    # an extra inline helper or a malformed hash could be silently ignored.
+    constructors = re.findall(r'\bArtifactSpec\s*\(', artifact_text)
+    type_declarations = re.findall(r'\bclass\s+ArtifactSpec\s*\(', artifact_text)
+    require(len(type_declarations) == 1 and len(constructors) == len(declarations) + 1,
+            "Unexpected inline or extra ArtifactSpec constructor")
     literals = re.findall(
-        r'\bval\s+(\w+)\s*=\s*ArtifactSpec\(\s*"[^"\r\n]+"\s*,\s*"([^"\r\n]+)"\s*,\s*"([0-9a-fA-F]{64})"\s*\)',
-        artifacts.read_text(encoding="utf-8"),
+        r'\bval\s+(\w+)\s*=\s*ArtifactSpec\s*\(\s*"[^"\r\n]+"\s*,\s*"([^"\r\n]+)"\s*,\s*"([0-9a-fA-F]{64})"\s*\)',
+        artifact_text,
     )
-    require(len(literals) == 3 and {name for name, _, _ in literals} == {"KEYS", "VIDEO", "APPS"},
-            "Expected the three literal KEYS/VIDEO/APPS helper SHA-256 pins")
+    require(len(literals) == 4 and {name for name, _, _ in literals} == expected_literals,
+            "Expected four literal KEYS/VIDEO/APPS/TEXT helper SHA-256 pins")
+    require(len({asset for _, asset, _ in literals}) == 4, "Duplicate pinned helper asset")
+    files_bindings = re.findall(
+        r'\bval\s+FILES\s*=\s*ArtifactSpec\s*\(\s*FileHelperSpec\.NAME\s*,\s*FileHelperSpec\.ASSET\s*,\s*FileHelperSpec\.SHA256\s*\)',
+        artifact_text,
+    )
+    require(len(files_bindings) == 1, "FILES must use the FileHelperSpec name, asset and SHA-256 pin")
     pins = {asset: digest.lower() for _, asset, digest in literals}
     text = spec.read_text(encoding="utf-8")
     assets = re.findall(r'\bconst\s+val\s+ASSET\s*=\s*"([^"\r\n]+)"', text)
@@ -122,8 +139,9 @@ def helper_pins(repo: Path) -> dict[str, str]:
     require(len(assets) == len(hashes) == 1, "Expected one file-helper asset and SHA-256 pin")
     require(assets[0] not in pins, "Duplicate pinned helper asset")
     pins[assets[0]] = hashes[0].lower()
-    require(len(pins) == 4 and all(Path(name).name == name and name.endswith(".jar") for name in pins),
-            "Expected four distinct leaf helper JAR names")
+    require(len(pins) == 5 and all(Path(name).name == name and "/" not in name and "\\" not in name
+                                   and name.endswith(".jar") for name in pins),
+            "Expected five distinct leaf helper JAR names")
     return pins
 
 

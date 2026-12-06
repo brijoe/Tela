@@ -33,7 +33,7 @@ import app.tela.ui.theme.*
 internal fun DeviceHubScreen(
     vm: DevicesViewModel,
     onAdd: () -> Unit,
-    onRemote: () -> Unit,
+    onConnect: (TvDevice) -> Unit,
     onFiles: () -> Unit,
     onInfo: () -> Unit,
     onDiagnostics: () -> Unit,
@@ -79,7 +79,7 @@ internal fun DeviceHubScreen(
                     Column(Modifier.weight(1f).padding(start = 11.dp)) {
                         Text(device.displayName, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         deviceModelSubtitle(device)?.let { model ->
-                            Text(model, color = TextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+                            Text(model, color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
                         }
                     }
                     Box {
@@ -105,7 +105,7 @@ internal fun DeviceHubScreen(
                             target?.id == device.id && state is ConnState.Failed -> stringResource(R.string.connect_failed_unknown)
                             else -> stringResource(R.string.devices_saved)
                         },
-                        fontSize = 11.sp, color = if (current) Mint else TextMuted,
+                        fontSize = 13.sp, color = if (current) Mint else TextMuted,
                         modifier = Modifier.weight(1f),
                     )
                     if (current) {
@@ -114,8 +114,8 @@ internal fun DeviceHubScreen(
                             Icon(TelaIcons.ChevronRight, null, Modifier.size(14.dp))
                         }
                     } else {
-                        TextButton(onClick = { vm.connect(device, onRemote) }, enabled = !ui.connecting) {
-                            Text(stringResource(R.string.devices_connect_use), fontSize = 11.sp)
+                        TextButton(onClick = { onConnect(device) }, enabled = !ui.connecting && ui.pendingSwitch == null) {
+                            Text(stringResource(R.string.devices_connect_use), fontSize = 13.sp)
                         }
                     }
                 }
@@ -129,13 +129,13 @@ internal fun DeviceHubScreen(
             ManagementRow(stringResource(R.string.devices_diagnostics), stringResource(R.string.devices_diagnostics_hint), true, onDiagnostics)
             ManagementRow(stringResource(R.string.settings_title), stringResource(R.string.devices_settings_hint), true, onSettings)
         }
-        if (connected == null) Text(stringResource(R.string.devices_connect_required), fontSize = 11.sp, color = TextMuted, modifier = Modifier.padding(top = 8.dp))
+        if (connected == null) Text(stringResource(R.string.devices_connect_required), fontSize = 13.sp, color = TextMuted, modifier = Modifier.padding(top = 8.dp))
         val active = tasks.filter { it.status == DeviceTaskStatus.RUNNING }
         if (active.isNotEmpty()) {
             SectionTitle(stringResource(R.string.devices_tasks))
             active.forEach { task ->
                 TelaCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                    Text(task.binding.device.displayName, color = Accent, fontSize = 11.sp)
+                    Text(task.binding.device.displayName, color = Accent, fontSize = 13.sp)
                     Text(task.label, color = TextPrimary, fontSize = 12.sp, maxLines = 2)
                     if (task.total != null && task.total > 0) LinearProgressIndicator(
                         progress = { (task.bytes.toDouble() / task.total).toFloat().coerceIn(0f, 1f) },
@@ -157,48 +157,15 @@ private fun ManagementRow(title: String, description: String, enabled: Boolean, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, color = if (enabled) TextPrimary else TextMuted)
-            Text(description, fontSize = 10.sp, color = TextMuted, modifier = Modifier.padding(top = 3.dp))
+            Text(title, fontSize = 14.sp, color = if (enabled) TextPrimary else TextMuted)
+            Text(description, fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(top = 3.dp))
         }
         Icon(TelaIcons.ChevronRight, null, Modifier.size(16.dp), tint = TextMuted)
     }
 }
 
 @Composable
-internal fun DevicePicker(vm: DevicesViewModel, onDismiss: () -> Unit, onAdd: () -> Unit, onReady: () -> Unit) {
-    val devices by vm.devices.collectAsStateWithLifecycle()
-    val state by vm.connection.collectAsStateWithLifecycle()
-    val ui by vm.ui.collectAsStateWithLifecycle()
-    val current = (state as? ConnState.Connected)?.device
-    AlertDialog(
-        onDismissRequest = { if (!ui.connecting) onDismiss() },
-        title = { Text(stringResource(R.string.devices_choose)) },
-        text = {
-            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                if (devices.isEmpty()) Text(stringResource(R.string.devices_empty), color = TextMuted)
-                devices.forEach { device ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable(enabled = !ui.connecting) { vm.connect(device, onReady) }.padding(vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(device.displayName, color = TextPrimary, fontSize = 14.sp)
-                            Text(if (current?.id == device.id) stringResource(R.string.devices_current) else stringResource(R.string.devices_saved), color = TextMuted, fontSize = 10.sp)
-                        }
-                        Icon(if (current?.id == device.id) TelaIcons.Check else TelaIcons.ChevronRight, null, Modifier.size(18.dp), tint = Accent)
-                    }
-                }
-                if (ui.connecting) LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = { TextButton(onClick = onAdd, enabled = !ui.connecting) { Text(stringResource(R.string.devices_add)) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !ui.connecting) { Text(stringResource(R.string.action_close)) } },
-        containerColor = Surface,
-    )
-}
-
-@Composable
-internal fun DeviceDialogs(vm: DevicesViewModel, onReady: () -> Unit) {
+internal fun DeviceDialogs(vm: DevicesViewModel, showError: Boolean = true) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     ui.rename?.let { target ->
         var value by remember(target.id) { mutableStateOf(target.alias ?: target.name) }
@@ -218,7 +185,7 @@ internal fun DeviceDialogs(vm: DevicesViewModel, onReady: () -> Unit) {
             onDismissRequest = { if (!ui.connecting) vm.address(null) },
             title = { Text(stringResource(R.string.devices_address)) },
             text = { OutlinedTextField(value, onValueChange = { value = it }, label = { Text(stringResource(R.string.devices_endpoint)) }, singleLine = true, isError = TvEndpoint.parse(value) == null) },
-            confirmButton = { TextButton(onClick = { vm.connectAddress(value, onReady) }, enabled = TvEndpoint.parse(value) != null && !ui.connecting) { Text(stringResource(R.string.action_connect)) } },
+            confirmButton = { TextButton(onClick = { vm.connectAddress(value) }, enabled = TvEndpoint.parse(value) != null && !ui.connecting) { Text(stringResource(R.string.action_connect)) } },
             dismissButton = { TextButton(onClick = { vm.address(null) }, enabled = !ui.connecting) { Text(stringResource(R.string.action_cancel)) } },
             containerColor = Surface,
         )
@@ -243,7 +210,7 @@ internal fun DeviceDialogs(vm: DevicesViewModel, onReady: () -> Unit) {
             containerColor = Surface,
         )
     }
-    ui.error?.let { message ->
+    ui.error?.takeIf { showError }?.let { message ->
         AlertDialog(
             onDismissRequest = vm::dismissError,
             title = { Text(stringResource(R.string.connect_failed_unknown)) },

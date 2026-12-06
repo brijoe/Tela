@@ -7,10 +7,12 @@ Tela uploads small, checksum-verified DEX JARs only after the user authorizes AD
 | `tv-helper/TelaAppHelper.java` | `tela-app-helper-v2.jar` | `core/adb/HelperArtifacts.kt` |
 | `tv-helper/TelaKeyHelper.java` | `tela-key-helper-v1.jar` | `core/adb/HelperArtifacts.kt` |
 | `tv-helper/TelaFileHelper.java` | `tela-file-helper-v1.jar` | `core/data/FileHelperSpec.kt` |
+| [TelaTextHelper.java](tv-helper/TelaTextHelper.java) | [tela-text-helper-v1.jar](../app/src/main/assets/tela-text-helper-v1.jar) | [HelperArtifacts.kt](../app/src/main/java/app/tela/core/adb/HelperArtifacts.kt) |
 
 - App helper: application metadata, launch entries and 256×256 PNG icons; metadata and icon modes are separate. The bundled version is v2; the retired v1 asset has been removed.
 - Key helper: a fixed whitelist of remote key codes, no arbitrary command interface.
 - File helper: structured JSON and a fixed operation set, with shared-storage/path checks and nonrecursive deletion.
+- Text helper: an isolated, one-shot UTF-8/Base64 stdin request, prepared only for an explicitly requested text paste. It writes but never reads/listens to the TV clipboard, checks shell identity/current user/AppOps, then requests KEYCODE_PASTE. It does not install or change an input method; accepted requests do not prove a target field pasted the text. Asset SHA-256: `b8f67579e4d8338e38540ef60fbc0ceb58cc008ad7d622440e275b25a024b304`.
 
 ## Rebuild example / 重新构建示例
 

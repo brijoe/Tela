@@ -51,6 +51,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tela.AppContainer
 import app.tela.R
+import app.tela.core.adb.hasLocalNetworkPermission
 import app.tela.core.model.ConnState
 import app.tela.core.model.FailureKind
 import app.tela.core.model.TvDevice
@@ -60,7 +61,6 @@ import app.tela.ui.HapticTap
 import app.tela.ui.TelaButton
 import app.tela.ui.TelaCard
 import app.tela.ui.TelaIcons
-import app.tela.ui.applyLanguage
 import app.tela.ui.telaViewModel
 import app.tela.ui.theme.Accent
 import app.tela.ui.theme.Danger
@@ -72,7 +72,6 @@ import app.tela.ui.theme.TextPrimary
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -80,30 +79,19 @@ data class ConnectUi(
     val scanning: Boolean = false,
     val saved: List<TvDevice> = emptyList(),
     val nearby: List<String> = emptyList(),
-    val connectingTo: String? = null,
     val error: FailureKind? = null,
     val errorDetail: String? = null,
-    val lastHost: String? = null,
-    val lastPort: Int = 5555,
 )
 
+/** Discovery belongs to the activity, not to a TV session that a successful connection replaces. */
 class ConnectViewModel(private val container: AppContainer) : ViewModel() {
-
     private val _ui = MutableStateFlow(ConnectUi())
     private var started = false
-    private var lastTarget: TvDevice? = null
     val ui = _ui.asStateFlow()
 
     init {
         viewModelScope.launch {
             container.devices.devices.collect { list -> _ui.update { it.copy(saved = list) } }
-        }
-        viewModelScope.launch {
-            container.session.state.collect { state ->
-                if (state is ConnState.Failed) {
-                    _ui.update { it.copy(error = state.kind, errorDetail = state.detail, connectingTo = null) }
-                }
-            }
         }
     }
 
@@ -111,16 +99,11 @@ class ConnectViewModel(private val container: AppContainer) : ViewModel() {
         if (started || !hasLocalNetworkPermission(container.appContext)) return
         started = true
         scan()
-        viewModelScope.launch {
-            if (container.session.state.value is ConnState.Idle && container.autoConnect) {
-                container.devices.devices.first().firstOrNull()?.let { connect(it.host, it.port, it.name, it) }
-            }
-        }
     }
 
     fun scan() {
-        if (_ui.value.scanning || _ui.value.connectingTo != null || !hasLocalNetworkPermission(container.appContext)) return
-        _ui.update { it.copy(scanning = true, nearby = emptyList()) }
+        if (_ui.value.scanning || container.session.state.value is ConnState.Connecting || !hasLocalNetworkPermission(container.appContext)) return
+        _ui.update { it.copy(scanning = true, nearby = emptyList(), error = null, errorDetail = null) }
         viewModelScope.launch {
             try {
                 container.scanner.scan { host ->
@@ -132,40 +115,26 @@ class ConnectViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun connect(host: String, port: Int = 5555, name: String? = null, saved: TvDevice? = null) {
-        if (_ui.value.connectingTo != null || !hasLocalNetworkPermission(container.appContext)) return
-        if (port !in 1..65535 || host.isBlank()) return
-        _ui.update { it.copy(connectingTo = host, error = null, lastHost = host, lastPort = port) }
-        viewModelScope.launch {
-            val device = saved ?: TvDevice(id = "$host:$port", name = name ?: host, host = host, port = port)
-            lastTarget = device
-            try {
-                container.deviceManager.connect(device).getOrThrow()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (failure: Exception) {
-                _ui.update { it.copy(error = FailureKind.UNKNOWN, errorDetail = failure.message) }
-            } finally {
-                _ui.update { it.copy(connectingTo = null) }
-            }
-        }
-    }
-
     fun dismissError() = _ui.update { it.copy(error = null, errorDetail = null) }
-
-    fun retry() {
-        val target = lastTarget ?: return
-        connect(target.host, target.port, target.name, target)
-    }
 }
 
 @Composable
-fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
+internal fun ConnectScreen(
+    container: AppContainer,
+    devicesVm: app.tela.feature.devices.DevicesViewModel,
+    onConnect: (TvDevice) -> Unit,
+    onOpenIr: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    allowAutoConnect: Boolean = false,
+) {
     val vm = telaViewModel { ConnectViewModel(container) }
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val deviceUi by devicesVm.ui.collectAsStateWithLifecycle()
+    val connection by devicesVm.connection.collectAsStateWithLifecycle()
+    val currentDevice = (connection as? ConnState.Connected)?.device
     var showManual by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
-    val connectingTo = ui.connectingTo
+    val connectingTo = deviceUi.connectingTo
     val context = LocalContext.current
     val hasIr = remember { app.tela.feature.ir.IrController(context).hasEmitter }
 
@@ -185,11 +154,23 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
     LaunchedEffect(lanGranted) {
         if (lanGranted) vm.startWhenAllowed()
     }
+    androidx.compose.runtime.DisposableEffect(lanGranted, allowAutoConnect) {
+        devicesVm.setAutoConnectAllowed(lanGranted && allowAutoConnect)
+        onDispose { devicesVm.setAutoConnectAllowed(false) }
+    }
+    val canConnect = lanGranted && !deviceUi.connecting && deviceUi.pendingSwitch == null
+    val connect: (TvDevice) -> Unit = { device ->
+        if (canConnect) {
+            vm.dismissError()
+            onConnect(device)
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             title = stringResource(R.string.connect_title),
             subtitle = stringResource(R.string.connect_home_subtitle),
+            onBack = onBack,
         ) {
             HeaderAction(
                 icon = TelaIcons.Info,
@@ -218,7 +199,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
             ) {
                 if (ui.scanning && lanGranted) {
                     CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = Accent)
-                    Text(stringResource(R.string.connect_scanning), color = TextMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.connect_scanning), color = TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
@@ -229,7 +210,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                 ) {
                     Icon(TelaIcons.Refresh, null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.connect_search_again), fontSize = 11.sp)
+                    Text(stringResource(R.string.connect_search_again), fontSize = 13.sp)
                 }
             }
 
@@ -241,12 +222,12 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                             Text(
                                 stringResource(R.string.connect_connecting, connectingTo),
                                 color = TextPrimary,
-                                fontSize = 12.5.sp,
+                                fontSize = 14.sp,
                             )
                             Text(
                                 stringResource(R.string.connect_pending),
                                 color = Color(0xFF8FA6FF),
-                                fontSize = 10.5.sp,
+                                fontSize = 12.sp,
                                 modifier = Modifier.padding(top = 3.dp),
                             )
                         }
@@ -254,12 +235,20 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                 }
             }
 
+            deviceUi.error?.let { detail ->
+                ErrorBanner(
+                    kind = (connection as? ConnState.Failed)?.kind ?: FailureKind.UNKNOWN,
+                    detail = detail,
+                    onRetry = { if (canConnect) devicesVm.retry() },
+                    onDismiss = devicesVm::dismissError,
+                )
+            }
             ui.error?.let { kind ->
                 ErrorBanner(
                     kind = kind,
                     detail = ui.errorDetail,
-                    onRetry = { vm.retry() },
-                    onDismiss = { vm.dismissError() },
+                    onRetry = vm::scan,
+                    onDismiss = vm::dismissError,
                 )
             }
 
@@ -267,7 +256,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                 Text(
                     stringResource(R.string.connect_saved),
                     color = Color(0xFF7D8AA0),
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 16.dp, bottom = 9.dp),
                 )
@@ -275,9 +264,10 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                     DeviceRow(
                         title = device.displayName,
                         subtitle = if (device.port == 5555) device.host else "${device.host}:${device.port}",
-                        action = stringResource(R.string.action_connect),
+                        action = stringResource(if (currentDevice?.id == device.id) R.string.devices_current else R.string.action_connect),
                         highlight = true,
-                        onClick = { vm.connect(device.host, device.port, device.name, device) },
+                        enabled = canConnect,
+                        onClick = { connect(device) },
                     )
                     Spacer(Modifier.height(9.dp))
                 }
@@ -292,7 +282,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                     Text(
                         stringResource(R.string.connect_nearby),
                         color = Color(0xFF7D8AA0),
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -302,7 +292,8 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                         subtitle = "",
                         action = stringResource(R.string.action_connect),
                         highlight = false,
-                        onClick = { vm.connect(host) },
+                        enabled = canConnect,
+                        onClick = { connect(TvDevice(id = "$host:5555", name = host, host = host)) },
                     )
                     Spacer(Modifier.height(9.dp))
                 }
@@ -312,7 +303,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                 Text(
                     stringResource(R.string.connect_empty),
                     color = Color(0xFF5D6A80),
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             }
@@ -321,6 +312,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
             TelaButton(
                 text = stringResource(R.string.connect_manual),
                 onClick = { showManual = true },
+                enabled = canConnect,
                 primary = false,
                 icon = TelaIcons.Plus,
             )
@@ -331,7 +323,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
                 ) {
                     Icon(TelaIcons.Remote, null, tint = Mint, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.connect_use_ir), color = Mint, fontSize = 12.sp)
+                    Text(stringResource(R.string.connect_use_ir), color = Mint, fontSize = 14.sp)
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -345,14 +337,8 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(stringResource(R.string.connect_tip_body), color = TextPrimary, fontSize = 13.sp, lineHeight = 21.sp)
-                    Text(stringResource(R.string.connect_pairing_note), color = TextMuted, fontSize = 11.sp, lineHeight = 18.sp)
-                    Text(stringResource(R.string.connect_authorization_help), color = TextMuted, fontSize = 11.sp, lineHeight = 18.sp)
-                    LanguageToggle { tag ->
-                        scope.launch {
-                            container.settings.setLanguage(tag)
-                            applyLanguage(tag)
-                        }
-                    }
+                    Text(stringResource(R.string.connect_pairing_note), color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text(stringResource(R.string.connect_authorization_help), color = TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
                 }
             },
             confirmButton = {
@@ -367,7 +353,7 @@ fun ConnectScreen(container: AppContainer, onOpenIr: () -> Unit) {
             onDismiss = { showManual = false },
             onConfirm = { host, port ->
                 showManual = false
-                vm.connect(host, port)
+                connect(TvDevice(id = "$host:$port", name = host, host = host, port = port))
             },
         )
     }
@@ -401,12 +387,12 @@ private fun ErrorBanner(
     ) {
         Icon(TelaIcons.Info, null, tint = Danger, modifier = Modifier.size(18.dp))
         Column(Modifier.weight(1f)) {
-            Text(text, color = Color(0xFFFFB4AA), fontSize = 11.5.sp, lineHeight = 17.sp)
+            Text(text, color = Color(0xFFFFB4AA), fontSize = 13.sp, lineHeight = 19.sp)
             if (!detail.isNullOrBlank()) {
                 Text(
                     detail,
                     color = Color(0xFF8E6B68),
-                    fontSize = 9.sp,
+                    fontSize = 12.sp,
                     maxLines = 2,
                     modifier = Modifier.padding(top = 3.dp),
                 )
@@ -414,11 +400,11 @@ private fun ErrorBanner(
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(R.string.action_retry), color = Color(0xFFFFB4AA), fontSize = 12.sp,
+                stringResource(R.string.action_retry), color = Color(0xFFFFB4AA), fontSize = 14.sp,
                 modifier = Modifier.clickable(onClick = onRetry).padding(4.dp),
             )
             Text(
-                stringResource(R.string.action_close), color = TextMuted, fontSize = 12.sp,
+                stringResource(R.string.action_close), color = TextMuted, fontSize = 14.sp,
                 modifier = Modifier.clickable(onClick = onDismiss).padding(4.dp),
             )
         }
@@ -432,8 +418,9 @@ fun DeviceRow(
     action: String,
     highlight: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
-    HapticTap(onClick = onClick) {
+    HapticTap(enabled = enabled, onClick = onClick) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -462,7 +449,7 @@ fun DeviceRow(
             }
             Column(Modifier.weight(1f)) {
                 Text(title, color = TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                if (subtitle.isNotBlank()) Text(subtitle, color = Color(0xFF75829A), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                if (subtitle.isNotBlank()) Text(subtitle, color = Color(0xFF75829A), fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
             }
             Box(
                 Modifier
@@ -474,30 +461,11 @@ fun DeviceRow(
                 Text(
                     action,
                     color = if (highlight) Color(0xFFC3D0FF) else Color(0xFFCDD8F0),
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         }
-    }
-}
-
-@Composable
-fun LanguageToggle(onLanguage: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "中文",
-            color = TextPrimary,
-            fontSize = 11.5.sp,
-            modifier = Modifier.clickable { onLanguage("zh-CN") },
-        )
-        Text("/", color = Color(0xFF3A4356), fontSize = 11.5.sp)
-        Text(
-            "English",
-            color = Color(0xFF8B97AD),
-            fontSize = 11.5.sp,
-            modifier = Modifier.clickable { onLanguage("en") },
-        )
     }
 }
 
@@ -544,41 +512,33 @@ private fun PermissionCard(onGrant: () -> Unit, onSettings: () -> Unit) {
             Text(
                 stringResource(R.string.connect_perm_title),
                 color = Color(0xFFFFD9A0),
-                fontSize = 12.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
         }
         Text(
             stringResource(R.string.connect_perm_body),
             color = Color(0xFFB9A98F),
-            fontSize = 11.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
             modifier = Modifier.padding(top = 7.dp),
         )
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
                 stringResource(R.string.connect_perm_grant),
                 color = Color(0xFFFFC46B),
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable(onClick = onGrant).padding(vertical = 4.dp),
             )
             Text(
                 stringResource(R.string.connect_perm_settings),
                 color = Color(0xFF9AA6BC),
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 modifier = Modifier.clickable(onClick = onSettings).padding(vertical = 4.dp),
             )
         }
     }
-}
-
-private fun hasLocalNetworkPermission(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < 37) return true
-    return ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_LOCAL_NETWORK,
-    ) == PackageManager.PERMISSION_GRANTED
 }
 
 private fun openAppSettings(context: Context) {

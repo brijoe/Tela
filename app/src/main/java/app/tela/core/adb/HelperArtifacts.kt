@@ -19,7 +19,8 @@ internal object HelperArtifacts {
     val VIDEO = ArtifactSpec("video-v5-0-1", "scrcpy-server-v5.0.1.jar", "764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536")
     val APPS = ArtifactSpec("apps-v2", "tela-app-helper-v2.jar", "e7c1353f81760cdfea41b5a526ebceccd348fb35cd857a07a929f346f58ebb5f")
     val FILES = ArtifactSpec(FileHelperSpec.NAME, FileHelperSpec.ASSET, FileHelperSpec.SHA256)
-    val all = listOf(KEYS, VIDEO, APPS, FILES)
+    val TEXT = ArtifactSpec("text-v1", "tela-text-helper-v1.jar", "b8f67579e4d8338e38540ef60fbc0ceb58cc008ad7d622440e275b25a024b304")
+    val all = listOf(KEYS, VIDEO, APPS, FILES, TEXT)
 }
 
 /** Content-addressed helper deployment; no UI or application catalog responsibilities. */

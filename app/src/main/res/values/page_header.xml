@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_back">Back</string>
-    <string name="preview_compact_fullscreen">View picture in landscape</string>
+    <string name="preview_compact_fullscreen">View fullscreen</string>
     <string name="remote_notice">Remote connection notice</string>
 </resources>

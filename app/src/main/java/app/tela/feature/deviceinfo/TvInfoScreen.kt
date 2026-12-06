@@ -179,12 +179,12 @@ internal fun DiagnosticsScreen(container: AppContainer, onBack: () -> Unit) {
                         else -> R.string.tv_diag_permission_denied
                     }),
                     color = if (diagnostic.permissionGranted) Mint else Danger,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
                 if (!diagnostic.permissionGranted) Note(R.string.tv_diag_permission_advice)
             }
             Section(R.string.tv_diag_target) {
-                Text(diagnostic.host?.let { "$it:${diagnostic.port}" } ?: stringResource(R.string.tv_info_unknown), color = TextPrimary, fontSize = 13.sp)
+                Text(diagnostic.host?.let { "$it:${diagnostic.port}" } ?: stringResource(R.string.tv_info_unknown), color = TextPrimary, fontSize = 14.sp)
                 Note(R.string.tv_diag_numeric_note)
             }
             Section(R.string.tv_diag_session) {
@@ -210,7 +210,7 @@ internal fun DiagnosticsScreen(container: AppContainer, onBack: () -> Unit) {
                     HelperPhase.READING_APPS -> R.string.tv_diag_helper_reading
                     HelperPhase.READY -> if (warning) R.string.tv_diag_helper_warning else R.string.tv_diag_helper_ready
                     HelperPhase.FAILED -> R.string.tv_diag_helper_failed
-                }), color = if (phase == HelperPhase.FAILED || (phase == HelperPhase.READY && warning)) Danger else TextPrimary, fontSize = 13.sp)
+                }), color = if (phase == HelperPhase.FAILED || (phase == HelperPhase.READY && warning)) Danger else TextPrimary, fontSize = 14.sp)
                 Note(R.string.tv_diag_helper_note)
                 if (phase == HelperPhase.FAILED || warning) Note(R.string.tv_diag_helper_advice)
             }
@@ -258,8 +258,8 @@ private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Field(label: Int, value: String?) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(stringResource(label), color = TextMuted, fontSize = 11.sp)
-        Text(value ?: stringResource(R.string.tv_info_unknown), color = TextPrimary, fontSize = 13.sp)
+        Text(stringResource(label), color = TextMuted, fontSize = 12.sp)
+        Text(value ?: stringResource(R.string.tv_info_unknown), color = TextPrimary, fontSize = 14.sp)
     }
 }
 
@@ -267,7 +267,7 @@ private fun Field(label: Int, value: String?) {
 private fun Capacity(label: Int, total: Long?, available: Long?) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(stringResource(label), color = TextPrimary, fontSize = 13.sp)
+        Text(stringResource(label), color = TextPrimary, fontSize = 14.sp)
         Field(R.string.tv_info_total, total?.let { Formatter.formatFileSize(context, it) })
         Field(R.string.tv_info_available, available?.let { Formatter.formatFileSize(context, it) })
         if (total != null && total > 0 && available != null && available in 0..total) {
@@ -277,19 +277,19 @@ private fun Capacity(label: Int, total: Long?, available: Long?) {
 }
 
 @Composable
-private fun Note(text: Int) { Text(stringResource(text), color = TextMuted, fontSize = 11.sp, lineHeight = 17.sp) }
+private fun Note(text: Int) { Text(stringResource(text), color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp) }
 
 @Composable
 private fun Failure(message: Int, loading: Boolean, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(12.dp)) {
-        Text(stringResource(message), color = Danger, fontSize = 13.sp)
+        Text(stringResource(message), color = Danger, fontSize = 14.sp)
         TextButton(onClick = onRetry, enabled = !loading) { Text(stringResource(R.string.tv_info_retry)) }
     }
 }
 
 @Composable
 private fun CheckResult(passed: Boolean?) {
-    Text(stringResource(when (passed) { true -> R.string.tv_diag_pass; false -> R.string.tv_diag_fail; null -> R.string.tv_diag_skipped }), color = when (passed) { true -> Mint; false -> Danger; null -> TextMuted }, fontSize = 13.sp)
+    Text(stringResource(when (passed) { true -> R.string.tv_diag_pass; false -> R.string.tv_diag_fail; null -> R.string.tv_diag_skipped }), color = when (passed) { true -> Mint; false -> Danger; null -> TextMuted }, fontSize = 14.sp)
 }
 
 @Composable
